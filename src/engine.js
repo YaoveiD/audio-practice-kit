@@ -92,7 +92,7 @@ class PracticeEngine {
     if (this.loaded) return this.ctx.resume();
     const ctx = this.ctx = new AudioContext({sampleRate: 44100, latencyHint: 'interactive'});
     await ctx.resume();
-    if (!ctx.audioWorklet) throw Error('请使用最新版 Chrome 打开本地文件，或通过 HTTPS / localhost 访问。');
+    if (!ctx.audioWorklet) throw Error('Open the file in a recent version of Chrome, or use HTTPS or localhost.');
     this.master = ctx.createGain();
     this.music = ctx.createGain();
     this.music.connect(this.master);

@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <title>Soundcheck · 吉他练习室</title>
+  <title>Soundcheck · Guitar practice</title>
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
   <header>
-    <div class="logo"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><g fill="currentColor" transform="skewX(-14) translate(6 0)"><rect x="0" y="10" width="4.4" height="12" rx="2"/><rect x="7" y="4" width="4.4" height="24" rx="2"/><rect x="14" y="0" width="4.4" height="32" rx="2"/><rect x="21" y="7" width="4.4" height="18" rx="2"/><rect x="28" y="12" width="4.4" height="8" rx="2"/></g></svg>Soundcheck<span>吉他练习室</span></div>
-    <nav><button id="help" class="plain" title="快捷键与说明" data-icon="keyboard">快捷键</button>
-    <button id="open" class="bordered" data-icon="folder">导入音轨</button></nav>
+    <div class="logo"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><g fill="currentColor" transform="skewX(-14) translate(6 0)"><rect x="0" y="10" width="4.4" height="12" rx="2"/><rect x="7" y="4" width="4.4" height="24" rx="2"/><rect x="14" y="0" width="4.4" height="32" rx="2"/><rect x="21" y="7" width="4.4" height="18" rx="2"/><rect x="28" y="12" width="4.4" height="8" rx="2"/></g></svg>Soundcheck<span>Guitar practice</span></div>
+    <nav><button id="help" class="plain" title="Keyboard shortcuts and tips" data-icon="keyboard">Shortcuts</button>
+    <button id="open" class="bordered" data-icon="folder">Import tracks</button></nav>
   </header>
   <main>
     <section class="panel deck">
@@ -42,15 +42,15 @@
             <rect width="120" height="120" filter="url(#papergrain)" opacity=".19" style="mix-blend-mode:overlay"/>
           </svg>
         </div>
-        <div class="info"><h1 id="songName">Soundcheck</h1><div id="artist">本地音轨</div></div>
+        <div class="info"><h1 id="songName">Soundcheck</h1><div id="artist">Local tracks</div></div>
         <div class="measure">
-          <div class="where"><span id="sectionName">前奏</span><span id="bar">第 1 小节</span></div>
-          <div id="beats" aria-label="当前拍"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+          <div class="where"><span id="sectionName">Intro</span><span id="bar">Bar 1</span></div>
+          <div id="beats" aria-label="Current beat"><b>1</b><b>2</b><b>3</b><b>4</b></div>
         </div>
       </div>
       <div class="timeline">
-        <div id="sections" aria-label="歌曲段落"></div>
-        <div id="wave" role="slider" tabindex="0" aria-label="播放位置" aria-valuemin="0" aria-valuenow="0">
+        <div id="sections" aria-label="Song sections"></div>
+        <div id="wave" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuenow="0">
           <canvas id="waveform"></canvas>
           <div id="selection" hidden></div>
           <i id="playhead"></i><span id="hover" hidden></span>
@@ -59,42 +59,42 @@
       </div>
       <div class="transport">
         <div class="loop">
-          <button id="a" class="bordered letter" title="标记起点 A">A</button>
-          <button id="b" class="bordered letter" title="标记终点 B">B</button>
-          <button id="loop" class="bordered" title="循环选区或当前段落 (L)" data-icon="loop" aria-pressed="false">循环</button>
-          <button id="clear" class="plain icon" title="清除循环点" aria-label="清除循环点" data-icon="x" hidden></button>
+          <button id="a" class="bordered letter" title="Set loop start (A)">A</button>
+          <button id="b" class="bordered letter" title="Set loop end (B)">B</button>
+          <button id="loop" class="bordered" title="Loop the selection or current section (L)" data-icon="loop" aria-pressed="false">Loop</button>
+          <button id="clear" class="plain icon" title="Clear loop markers" aria-label="Clear loop markers" data-icon="x" hidden></button>
         </div>
         <div class="players">
-          <button id="prev" class="icon" title="上一段" data-icon="prev" aria-label="上一段"></button>
-          <button id="back" class="icon" title="后退一小节" data-icon="back" aria-label="后退一小节"></button>
-          <button id="play" class="icon" title="播放或暂停（空格）" data-icon="play" aria-label="播放"></button>
-          <button id="nextBar" class="icon" title="前进一小节" data-icon="forward" aria-label="前进一小节"></button>
-          <button id="next" class="icon" title="下一段" data-icon="next" aria-label="下一段"></button>
+          <button id="prev" class="icon" title="Previous section" data-icon="prev" aria-label="Previous section"></button>
+          <button id="back" class="icon" title="Back one bar" data-icon="back" aria-label="Back one bar"></button>
+          <button id="play" class="icon" title="Play or pause (Space)" data-icon="play" aria-label="Play"></button>
+          <button id="nextBar" class="icon" title="Forward one bar" data-icon="forward" aria-label="Forward one bar"></button>
+          <button id="next" class="icon" title="Next section" data-icon="next" aria-label="Next section"></button>
         </div>
-        <div class="master"><button id="masterMute" class="icon" title="总音量" aria-label="总音量静音" data-icon="volume"></button><input id="master" aria-label="总音量" type="range" value="85"></div>
+        <div class="master"><button id="masterMute" class="icon" title="Master volume" aria-label="Mute master output" data-icon="volume"></button><input id="master" aria-label="Master volume" type="range" value="85"></div>
       </div>
     </section>
     <div class="columns">
       <section class="panel settings">
-        <div class="heading"><h2>练习速度</h2><div class="speedDisplay"><strong id="speed">100%</strong><span id="bpm">120 BPM</span></div></div>
-        <div class="speedLine"><button id="minus" class="icon bordered" aria-label="减速 5%" data-icon="minus"></button><input id="tempo" aria-label="播放速度" type="range" min="25" max="150" step="1" value="100"><button id="plus" class="icon bordered" aria-label="加速 5%" data-icon="plus"></button></div>
+        <div class="heading"><h2>Speed</h2><div class="speedDisplay"><strong id="speed">100%</strong><span id="bpm">120 BPM</span></div></div>
+        <div class="speedLine"><button id="minus" class="icon bordered" aria-label="Decrease speed by 5%" data-icon="minus"></button><input id="tempo" aria-label="Playback speed" type="range" min="25" max="150" step="1" value="100"><button id="plus" class="icon bordered" aria-label="Increase speed by 5%" data-icon="plus"></button></div>
         <div class="presets" id="presets"></div>
-        <div class="keyRow"><h2>调性</h2><div class="seg" id="keys"><button data-pitch="0">原调</button><button data-pitch="1" aria-pressed="true">升半音</button></div></div>
+        <div class="keyRow"><h2>Key</h2><div class="seg" id="keys"><button data-pitch="0">Original</button><button data-pitch="1" aria-pressed="true">+1 semitone</button></div></div>
       </section>
       <section class="panel mixer">
-        <div class="heading"><h2>分轨混音</h2><button id="reset" class="plain" data-icon="reset">重置</button></div>
+        <div class="heading"><h2>Mixer</h2><button id="reset" class="plain" data-icon="reset">Reset</button></div>
         <div id="tracks"></div>
       </section>
     </div>
     <section class="panel clickRow">
-      <div class="met"><span data-icon="metronome"></span><h2>节拍器</h2><button id="metronome" class="switch" role="switch" aria-label="节拍器" aria-checked="false"></button></div>
-      <div class="clickVol"><span>音量</span><input type="range" aria-label="节拍器音量" id="clickVolume" value="48"><output id="clickVal">48%</output></div>
-      <div class="counts"><span>预备拍</span><div class="seg" id="count"><button data-count="0" aria-pressed="true">关</button><button data-count="1">1 小节</button><button data-count="2">2 小节</button></div></div>
+      <div class="met"><span data-icon="metronome"></span><h2>Metronome</h2><button id="metronome" class="switch" role="switch" aria-label="Metronome" aria-checked="false"></button></div>
+      <div class="clickVol"><span>Volume</span><input type="range" aria-label="Metronome volume" id="clickVolume" value="48"><output id="clickVal">48%</output></div>
+      <div class="counts"><span>Count-in</span><div class="seg" id="count"><button data-count="0" aria-pressed="true">Off</button><button data-count="1">1 bar</button><button data-count="2">2 bars</button></div></div>
     </section>
-    <footer><span id="note">音轨仅在本机播放。</span><button class="plain" id="about" data-icon="info">音轨说明</button></footer>
+    <footer><span id="note">Audio stays on this device.</span><button class="plain" id="about" data-icon="info">Track info</button></footer>
   </main>
-  <dialog id="dialog">
-    <div class="heading"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="关闭" data-icon="x"></button></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="heading"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="Close" data-icon="x"></button></div>
     <div id="detail"></div>
   </dialog>
   <div id="notice" role="status" hidden></div>

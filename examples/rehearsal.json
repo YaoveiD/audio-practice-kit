@@ -1,20 +1,53 @@
 {
-  "title": "排练片段",
-  "artist": "本地录音",
+  "title": "Rehearsal",
+  "artist": "Local recording",
   "bpm": 120,
   "bars": 16,
   "start": 0,
   "fade": 0.5,
-  "pitch": {"semitones": 1, "initial": false},
+  "pitch": {
+    "semitones": 1,
+    "initial": false
+  },
   "tracks": {
-    "band": [{"file": "band.wav", "gain": 0.9}],
-    "voice": [{"file": "voice.wav", "highpass": 65, "gain": 0.8}],
-    "rhythm": [{"file": "rhythm.wav", "gain": 0.7}],
-    "solo": [{"file": "solo.wav", "gain": 0.7}]
+    "band": [
+      {
+        "file": "band.wav",
+        "gain": 0.9
+      }
+    ],
+    "voice": [
+      {
+        "file": "voice.wav",
+        "highpass": 65,
+        "gain": 0.8
+      }
+    ],
+    "rhythm": [
+      {
+        "file": "rhythm.wav",
+        "gain": 0.7
+      }
+    ],
+    "solo": [
+      {
+        "file": "solo.wav",
+        "gain": 0.7
+      }
+    ]
   },
   "sections": [
-    {"bar": 1, "label": "主歌"},
-    {"bar": 9, "label": "副歌", "pickup": 1}
+    {
+      "bar": 1,
+      "label": "Verse"
+    },
+    {
+      "bar": 9,
+      "label": "Chorus",
+      "pickup": 1
+    }
   ],
-  "notes": ["同一组的多个音频文件会混合到一条音轨。"]
+  "notes": [
+    "Files in the same group play together on one mixer channel."
+  ]
 }

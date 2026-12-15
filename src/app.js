@@ -28,7 +28,7 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 
-const names = {voice:'人声', band:'乐队', rhythm:'节奏吉他', solo:'吉他独奏'};
+const names = {voice:'Vocals', band:'Band', rhythm:'Rhythm guitar', solo:'Guitar solo'};
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function stamp(s, round=false) {
   s = round ? Math.round(s) : Math.floor(s);
@@ -45,9 +45,9 @@ function notice(msg, ms=2500) {
   notice.timer = setTimeout(() => $('notice').hidden = true, ms);
 }
 function emptySession() {
-  return {title:'节拍器练习',artist:'导入音轨，开始合练',bpm:120,duration:128,
+  return {title:'Metronome',artist:'No tracks loaded',bpm:120,duration:128,
     grid:Array.from({length:257},(_,i)=>i*.5),
-    sections:[{bar:1,label:'4/4 拍 · 64 小节'}], peaks:[], audio:{}, empty:true};
+    sections:[{bar:1,label:'4/4 · 64 bars'}], peaks:[], audio:{}, empty:true};
 }
 
 let song, engine, loading = false, meterOn = false, count = 0;
@@ -68,7 +68,7 @@ function setSong(next) {
   masterMuted = false;
   $('songName').textContent = song.title;
   $('artist').textContent = song.artist;
-  document.title = song.title + ' · 吉他练习室';
+  document.title = song.title + ' · Soundcheck';
   $('total').textContent = stamp(song.duration,true);
   timeline.setAttribute('aria-valuemax',song.duration);
   $('sections').replaceChildren();
@@ -80,13 +80,13 @@ function setSong(next) {
     s.loopEnd = next ? song.grid[(next.bar-1)*4 - pickup] : song.duration;
     const btn = document.createElement('button');
     btn.textContent = s.label;
-    btn.title = '跳到'+s.label+' · '+stamp(s.time);
+    btn.title = 'Jump to '+s.label+' · '+stamp(s.time);
     btn.style.flexGrow = Math.max(1,(song.sections[i+1]?.bar ?? song.grid.length/4+1) - s.bar);
     btn.addEventListener('click',()=>jumpSection(i));
     $('sections').append(btn);
   });
-  $('keys').children[0].textContent = song.pitch?.original || '原调';
-  $('keys').children[1].textContent = song.pitch?.target || (shift===1?'升半音':(shift>0?'+':'')+shift+' 半音');
+  $('keys').children[0].textContent = song.pitch?.original || 'Original';
+  $('keys').children[1].textContent = song.pitch?.target || ((shift>0?'+':'')+shift+(Math.abs(shift)===1?' semitone':' semitones'));
   $('keys').children[1].dataset.pitch = shift;
   for (const b of $('keys').children) b.disabled = !!song.empty;
   $('tempo').value = 100;
@@ -107,7 +107,7 @@ function setupTracks() {
     row.className = 'track' + (absent?' absent':'');
     row.id = 'row-'+id;
     row.innerHTML = '<span class="kind">'+icon(id)+'</span><span class="label">'+label+'</span>'+
-      '<input type="range" min="0" max="100" aria-label="'+label+'音量"><output></output>'+
+      '<input type="range" min="0" max="100" aria-label="'+label+' volume"><output></output>'+
       '<button class="icon" id="mute-'+id+'"></button>';
     const input = row.querySelector('input'), mute = row.querySelector('button');
     input.disabled = mute.disabled = absent;
@@ -136,16 +136,16 @@ function updateTrack(id) {
   paintRange(input);
   row.classList.toggle('muted',off);
   mute.innerHTML = icon(off ? 'mute' : 'volume');
-  mute.title = absent ? '未导入'+names[id] : (off?'开启':'静音')+names[id];
+  mute.title = absent ? names[id]+' not loaded' : (off?'Unmute ':'Mute ')+names[id].toLowerCase();
   mute.setAttribute('aria-label',mute.title);
   mute.setAttribute('aria-pressed',String(off));
-  row.querySelector('output').textContent = absent?'—':(off?'静音':level+'%');
+  row.querySelector('output').textContent = absent?'—':(off?'Muted':level+'%');
   engine.volume(id,level/100);
   const rhythm = volumes.rhythm;
-  $('note').textContent = song.empty?'当前仅播放节拍。导入的文件只在本机处理。':
-    !song.audio.rhythm?'所有音频均在本机播放。':
-    rhythm?.muted || !+rhythm?.input.value ? '节奏吉他已静音，拖动音量条即可跟弹参考音轨。':
-    '正在播放节奏吉他，可随时静音，自己跟着伴奏弹。';
+  $('note').textContent = song.empty?'Import tracks to play along. Your files stay on this device.':
+    !song.audio.rhythm?'Audio stays on this device.':
+    rhythm?.muted || !+rhythm?.input.value ? 'Rhythm guitar is muted. Move its slider to hear the part.':
+    'Rhythm guitar is on. Mute it to play the part yourself.';
 }
 function updateMaster() {
   paintRange($('master'));
@@ -248,7 +248,7 @@ function setMarker(which) {
     if(B!==null && A>=B) B = null;
   } else {
     const v = g[idx] > 0 && t-g[idx]<.035 ? g[idx] : g[Math.min(idx+1,g.length-1)];
-    if(A!==null && v<=A) {notice('终点 B 需要在起点 A 之后'); return;}
+    if(A!==null && v<=A) {notice('Set B after A to create a loop.'); return;}
     B = Math.min(v,song.duration);
     if (A===null) A = 0;
   }
@@ -285,7 +285,7 @@ $('nextBar').onclick = () => moveBar(1);
 function playIcon() {
   $('play').innerHTML = icon(loading?'loading':engine.playing?'pause':'play');
   $('play').setAttribute('aria-busy',String(loading));
-  $('play').setAttribute('aria-label',loading?'正在加载':engine.playing?'暂停':'播放');
+  $('play').setAttribute('aria-label',loading?'Loading':engine.playing?'Pause':'Play');
 }
 async function play() {
   if (loading) return;
@@ -294,7 +294,7 @@ async function play() {
   }
   loading = true; playIcon(); $('open').disabled = true;
   try {
-    await engine.init((i,n) => notice('正在准备音轨 '+(i+1)+' / '+n,8000));
+    await engine.init((i,n) => notice('Loading track '+(i+1)+' of '+n,8000));
     updateMaster(); updateClick();
     for(const id of Object.keys(names)) updateTrack(id);
     $('notice').hidden = true;
@@ -302,7 +302,7 @@ async function play() {
   } catch(err) {
     console.error(err);
     await engine.dispose();
-    notice('无法播放。'+err.message,7500);
+    notice('Playback failed. '+err.message,7500);
   } finally {
     loading = false; $('open').disabled = false; playIcon(); render();
   }
@@ -360,8 +360,8 @@ function render() {
     if (el.offsetLeft < $('sections').scrollLeft || el.offsetLeft+el.offsetWidth > $('sections').scrollLeft+$('sections').clientWidth)
       $('sections').scrollLeft = el.offsetLeft - 12;
   }
-  $('sectionName').textContent = remaining?'预备 '+remaining:song.sections[section].label;
-  $('bar').textContent = '第 '+(1+Math.floor(i/4))+' 小节';
+  $('sectionName').textContent = remaining?'Count-in '+remaining:song.sections[section].label;
+  $('bar').textContent = 'Bar '+(1+Math.floor(i/4));
   const beat = remaining ? (i+8-remaining)%4 : i%4;
   const state = beat+(engine.playing?4:0);
   if(lastBeat!==state) {
@@ -402,20 +402,20 @@ $('dialog').onclick = e => {
 };
 $('help').onclick = () => {
   const list = [
-    ['播放或暂停','空格'],['前后移动一小节','←','→'],['上一段或下一段','Shift','← / →'],
-    ['减速或加速 5%','−','+'],['标记循环起点、终点','A','B'],
-    ['循环当前段落或选区','L'],['清除循环点','Esc'],['开关节拍器','M'],['开关节奏吉他','G']
+    ['Play or pause','Space'],['Move one bar','←','→'],['Change section','Shift','← / →'],
+    ['Change speed by 5%','−','+'],['Set loop start or end','A','B'],
+    ['Toggle loop','L'],['Clear loop markers','Esc'],['Toggle metronome','M'],['Toggle rhythm guitar','G']
   ];
-  show('快捷键','<dl>'+list.map(([name,...keys])=>'<div><dt>'+name+'</dt><dd>'+
+  show('Keyboard shortcuts','<dl>'+list.map(([name,...keys])=>'<div><dt>'+name+'</dt><dd>'+
     keys.map(k=>'<kbd>'+k+'</kbd>').join(' ')+'</dd></div>').join('')+
-    '</dl><p>点波形定位，或直接选段落。A 向前对齐到拍点，B 向后对齐到拍点。没有标记时，打开循环即可反复练习当前段落。</p>');
+    '</dl><p>Click the waveform to seek or choose a section. A snaps back to the beat and B snaps forward. With no markers set, Loop repeats the current section.</p>');
 };
 $('about').onclick = () => {
   if (song.custom || song.empty) {
-    show('音轨说明','<p>本地导入支持已经分好的音轨，所有文件从同一时间开始播放。单个混音文件可用于变速、移调和循环。</p><p>节拍器按 4/4 拍运行，变速时音高保持不变。设置预备拍后，再次播放将从所在拍的开头进入。</p>');
+    show('Track info','<p>Import separate tracks to mix them independently. All tracks start together. With a single mix, you can adjust speed and pitch or loop a passage.</p><p>The metronome plays in 4/4. Changing speed preserves pitch. With a count-in enabled, playback starts at the beginning of the current beat.</p>');
     return;
   }
-  show('音轨说明','');
+  show('Track info','');
   const notes = Array.isArray(song.notes) ? song.notes : [];
   for (const item of notes) {
     if (typeof item !== 'string') continue;
@@ -432,12 +432,12 @@ $('about').onclick = () => {
       a.href = source[1];
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      links.append(a,'　');
+      links.append(a);
     }
     $('detail').append(links);
   }
   const credit = document.createElement('p');
-  credit.textContent = '音频只在本机播放。变速移调使用 Signalsmith Stretch。';
+  credit.textContent = 'Audio stays on this device. Signalsmith Stretch handles speed and pitch changes.';
   $('detail').append(credit);
 };
 
@@ -456,14 +456,14 @@ function checkPackage(obj) {
       obj.peaks.some(v=>!Number.isFinite(v)||v<0||v>255) ||
       !obj.audio || !Object.keys(obj.audio).length ||
       Object.entries(obj.audio).some(([k,v])=>!Object.hasOwn(names,k)||typeof v!=='string'||!v.length))
-    throw Error('练习包格式有误，请重新选择。');
+    throw Error('Choose a valid .practice file.');
   return obj;
 }
 async function manualSession() {
   const bpm = Number($('importBpm').value);
-  if (!Number.isFinite(bpm) || bpm<30 || bpm>300) throw Error('请填写 30 至 300 之间的 BPM。');
+  if (!Number.isFinite(bpm) || bpm<30 || bpm>300) throw Error('Enter a tempo between 30 and 300 BPM.');
   const files = Object.keys(names).map(id=>[id,$('file-'+id).files[0]]).filter(x=>x[1]);
-  if(!files.length) throw Error('请选择一个练习包或至少一条音轨。');
+  if(!files.length) throw Error('Choose a practice file or at least one audio track.');
   const audio = Object.fromEntries(files);
   const ctx = new OfflineAudioContext(1, 1, 22050);
   let duration = 0;
@@ -471,7 +471,7 @@ async function manualSession() {
   for(const [,file] of files) {
     const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
     duration = Math.max(duration,buffer.duration);
-    if (duration>3600) throw Error('请使用一小时以内的音频。');
+    if (duration>3600) throw Error('Choose tracks up to one hour long.');
     const samples = buffer.getChannelData(0), vector = [];
     const stride = Math.max(1,Math.ceil(samples.length/1200));
     for(let i=0;i<samples.length;i+=stride) {
@@ -487,20 +487,32 @@ async function manualSession() {
   const grid=[];
   for(let i=0;i*60/bpm<duration-.001;i++) grid.push(i*60/bpm);
   grid.push(duration);
-  return {title:files[0][1].name.replace(/\.[^.]+$/,''),artist:'本机音轨 · '+files.length+' 轨',custom:true,
-    bpm, duration, audio, grid, peaks:peaks.map(v=>Math.round(v*255/max)), sections:[{bar:1,label:'全曲'}]};
+  return {title:files[0][1].name.replace(/\.[^.]+$/,''),artist:files.length+(files.length===1?' local track':' local tracks'),custom:true,
+    bpm, duration, audio, grid, peaks:peaks.map(v=>Math.round(v*255/max)), sections:[{bar:1,label:'Full song'}]};
+}
+function fileField(id, label, accept) {
+  return '<label class="formRow fileRow"><span>'+label+'</span>'+
+    '<span class="filePick"><span class="fileName">Choose file</span>'+
+    '<input type="file" id="'+id+'" aria-label="Choose '+label.toLowerCase()+'" accept="'+accept+'"></span></label>';
 }
 $('open').onclick = () => {
   if (loading) return;
-  show('导入本地音轨','<p>打开练习包，或选择从同一拍开始的独立音轨。文件只在浏览器里读取。</p>'+
-    '<label class="formRow"><span>练习包</span><input type="file" id="sessionFile" accept=".practice,application/json"></label>'+
-    '<p>也可以手动导入。单个伴奏文件放在「乐队」即可，第一拍应对齐文件开头。</p>'+
-    Object.entries(names).map(([id,label])=>'<label class="formRow"><span>'+label+'</span><input type="file" accept="audio/*" id="file-'+id+'"></label>').join('')+
-    '<label class="formRow"><span>原速 BPM</span><input type="number" step=".1" min="30" max="300" value="120" id="importBpm"></label>'+
-    '<p id="error" role="alert"></p><button id="import" class="action">载入练习</button>');
+  show('Import tracks','<p>Open a .practice file with saved tracks, beats and sections. Your files stay on this device.</p>'+
+    fileField('sessionFile','Practice file','.practice,application/json')+
+    '<p>Or choose audio tracks that start on the same downbeat. For a single backing track, use Band.</p>'+
+    Object.entries(names).map(([id,label])=>fileField('file-'+id,label,'audio/*')).join('')+
+    '<label class="formRow"><span>Original BPM</span><input type="number" step=".1" min="30" max="300" value="120" id="importBpm"></label>'+
+    '<p id="error" role="alert"></p><button id="import" class="action">Load session</button>');
+  for (const input of $('detail').querySelectorAll('input[type=file]')) {
+    input.onchange = () => {
+      const fileName = input.files[0]?.name;
+      input.previousElementSibling.textContent = fileName || 'Choose file';
+      input.title = fileName || input.getAttribute('aria-label');
+    };
+  }
   $('import').onclick = async () => {
     const action = $('import');
-    action.disabled = true; action.textContent = '正在读取…';
+    action.disabled = true; action.textContent = 'Loading…';
     try {
       const file=$('sessionFile').files[0];
       const next=file ? checkPackage(JSON.parse(await file.text())) : await manualSession();
@@ -508,8 +520,8 @@ $('open').onclick = () => {
       await engine.dispose();
       setSong(next); playIcon(); $('dialog').close();
     } catch(e) {
-      if (action.isConnected) $('error').textContent = '读取失败。'+e.message;
-    } finally {action.disabled=false;action.textContent='载入练习';}
+      if (action.isConnected) $('error').textContent = 'Import failed. '+e.message;
+    } finally {action.disabled=false;action.textContent='Load session';}
   };
 };
 document.addEventListener('keydown',e=>{

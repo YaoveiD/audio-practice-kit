@@ -92,7 +92,7 @@ def mix(config, out, scratch):
     grid = beat_grid(session)
     length = round(grid[-1]*RATE)
     if not session.get('sections'):
-        session['sections'] = [{'bar': 1, 'label': '全曲'}]
+        session['sections'] = [{'bar': 1, 'label': 'Full song'}]
     previous = 0
     for s in session['sections']:
         bar = s['bar']

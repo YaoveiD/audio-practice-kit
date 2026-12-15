@@ -50,11 +50,13 @@ class SessionTest(unittest.TestCase):
                 self.assertEqual(found, expected)
             pack(out, root, 'Mix')
             page = (root/'Mix.html').read_text(encoding='utf-8')
+            self.assertIn('<html lang="en">', page)
             self.assertNotIn('Test </script>', page)
             self.assertNotIn('<script src=', page)
             content = json.loads((root/'Mix.practice').read_text(encoding='utf-8'))
             self.assertEqual(set(content['audio']), set(tones))
             self.assertEqual(content['duration'], 2)
+            self.assertEqual(content['sections'], [{'bar': 1, 'label': 'Full song'}])
             subprocess.run(['sh', 'tools/export.sh', out, root, 'Mix', '0'], check=True)
             self.assertTrue((root/'Mix-practice.mp3').stat().st_size > 1000)
 
