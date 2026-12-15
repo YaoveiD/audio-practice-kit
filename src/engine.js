@@ -111,6 +111,11 @@ class PracticeEngine {
       processorOptions: {grid: this.song.grid}
     });
     this.click.connect(this.master);
+    await this.loadAudio(progress);
+    this.loaded = true;
+  }
+  async loadAudio(progress) {
+    const ctx = this.ctx;
     const files = Object.entries(this.song.audio);
     for (let i = 0; i < files.length; i++) {
       const [id, file] = files[i];
@@ -135,7 +140,6 @@ class PracticeEngine {
       node.connect(gain).connect(this.music);
       this.nodes[id] = {node, gain, loaded};
     }
-    this.loaded = true;
   }
   volume(id, level) {
     const target = id === 'master' ? this.master : this.nodes[id]?.gain;

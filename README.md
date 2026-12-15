@@ -4,6 +4,27 @@ Soundcheck is an offline practice player for musicians. Slow down a passage with
 
 The repository includes the player, mixing tools, and an example session. Bring your own audio.
 
+## Build a song queue
+
+The queue player opens offline in Chrome. Search by song or artist, skip tracks, or let playback advance automatically. On a narrow screen, tap the queue icon in the bottom player. The single-session mixer remains available at [index.html](index.html).
+
+Copy [the library example](examples/library.json) to `local/library.json` and replace its entries with your own files. Paths are relative to that JSON file. Run the following command with Python 3.9+ and FFmpeg installed.
+
+```sh
+python3 tools/library.py local/library.json --out local/player
+```
+
+Open `local/player/Soundcheck.html` and keep the adjacent `audio/` directory with it. The player loads one song or passage at a time. Audio and covers are embedded in the generated files. Keep the output private. If you remove a song, rebuild into a fresh output folder to exclude its old audio files.
+
+- Each entry needs `id`, `title`, `bpm` and `mix`. Use lowercase letters, digits and underscores for identifiers, starting with a letter. A ready-made backing track only needs the mix. Add `artist`, `image` (JPEG, PNG or WebP), `color` and a short `hint` as desired.
+- For guitar removal, supply a full stereo mix and aligned guitar estimates in `guitars`. Use an id, display label and file for each estimate. Prepare these stems separately. Keep the gain, start time and sample count consistent. The packer converts local audio to stereo 44.1 kHz FLAC and checks that the lengths match.
+- `origin` marks the first downbeat in seconds. For variable timing, use `grid` with ascending beat times in seconds. The first entry is a downbeat. `pitch` sets the initial shift in semitones, from −12 to +12.
+- Optional `clips` are pre-cut excerpts with their own audio, methods and local beat times. `start` displays the source position. Add `bars`, `hint` or a `preferred` method id if helpful. Include only the comparisons useful for that song.
+
+**Backing** subtracts the selected guitar estimate from the mix before stretching. **Removed part** lets you check whether the estimate contains vocals or drums. Lower **Guitar removal** if you hear unwanted loss. Press **1**, **2** or **3** to switch estimates, and **B**, **G** or **O** to switch listening modes.
+
+Click the speed value for presets. To mark a passage anywhere in a full song, press **A–B** once at each boundary or use **[** and **]**. Press **Esc** to clear it. **Export WAV** saves the current mix, speed and pitch for the marked range, selected excerpt or entire song. The stereo 24-bit WAV omits the metronome and listening volume. The renderer adds a short edge fade and reduces peaks if needed. Extreme slowdowns use multiple offline passes and can sound different from the live preview.
+
 ## Start practicing
 
 Download and unzip the repository, then open [index.html](index.html) in a recent version of Chrome. You can use the 4/4 metronome immediately. To add music, select **Import tracks**.
@@ -85,10 +106,10 @@ Git ignores `local/`, `build/`, and `dist/`. Both session files and bundled sess
 
 ## Run the tests
 
-The JavaScript tests cover timing, count-ins, and loops. The Python integration tests generate their own audio and exercise mixing, bundling, and MP3 export.
+The JavaScript tests cover timing, count-ins, loops, stereo mixing and WAV rendering. The Python integration tests generate their own audio and exercise mixing, bundling, and MP3 export.
 
 ```sh
-node --test test/transport.test.js
+node --test test/*.test.js
 .venv/bin/python -m unittest discover -s test
 ```
 

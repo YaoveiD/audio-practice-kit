@@ -1,0 +1,39 @@
+{
+  "songs": [
+    {
+      "id": "rehearsal",
+      "title": "Evening rehearsal",
+      "artist": "Studio band",
+      "bpm": 100,
+      "origin": 0.12,
+      "pitch": 1,
+      "color": "#315368",
+      "mix": "rehearsal/mix.wav",
+      "guitars": {
+        "take": {"label": "Guitar", "file": "rehearsal/guitar.wav"}
+      },
+      "hint": "Listen for the stops before the chorus.",
+      "clips": [
+        {
+          "id": "chorus",
+          "title": "Chorus",
+          "bars": 4,
+          "start": 38.52,
+          "mix": "rehearsal/chorus-mix.wav",
+          "guitars": {
+            "take": {"label": "Guitar", "file": "rehearsal/chorus-guitar.wav"},
+            "edit": {"label": "Edited", "file": "rehearsal/chorus-edit.wav"}
+          },
+          "preferred": "edit"
+        }
+      ]
+    },
+    {
+      "id": "duet",
+      "title": "Studio duet",
+      "artist": "Studio band",
+      "bpm": 88,
+      "mix": "duet/backing.flac"
+    }
+  ]
+}

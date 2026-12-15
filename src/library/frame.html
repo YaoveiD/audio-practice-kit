@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Soundcheck · Guitar player</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <header>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="20" fill="#ff2639" />
+          <g stroke="#fff" stroke-width="2.8" stroke-linecap="round">
+            <path d="M9 17v6m5-11v16m6-20v24m6-19v14m5-10v6" />
+          </g></svg
+        >Soundcheck
+      </div>
+      <div class="search">
+        <span data-icon="search"></span
+        ><input
+          id="search"
+          type="search"
+          placeholder="Search songs or artists"
+          aria-label="Search songs or artists"
+          autocomplete="off"
+          spellcheck="false"
+        /><kbd>/</kbd>
+      </div>
+      <div class="tools">
+        <button
+          id="help"
+          data-icon="info"
+          aria-label="Listening guide"
+          title="Listening guide and shortcuts"
+        ></button
+        ><button id="save" data-icon="download">Export WAV</button>
+      </div>
+    </header>
+    <main>
+      <section class="stage" aria-label="Now playing">
+        <div class="artBox">
+          <div class="halo"></div>
+          <img id="art" alt="" />
+        </div>
+        <div class="headline">
+          <h1 id="title"></h1>
+          <div id="artist"></div>
+        </div>
+        <div class="segments" id="parts" role="group" aria-label="Song and sections"></div>
+        <p id="where"></p>
+      </section>
+      <section class="workspace">
+        <div class="line queueTop">
+          <h2>Up next</h2>
+          <span id="nSongs"></span
+          ><button id="closeQueue" data-icon="close" aria-label="Close queue"></button>
+        </div>
+        <nav id="queue" aria-label="Play queue"></nav>
+        <div class="panel">
+          <div class="line">
+            <h2 id="mixHeading">Guitar mix</h2>
+            <select id="method" aria-label="Separation method"></select>
+          </div>
+          <div id="modes" class="segments" role="group" aria-label="Listening mode">
+            <button data-mode="back" title="Music and vocals minus the estimated guitar (B)">
+              Backing
+            </button>
+            <button data-mode="cut" title="Hear the part marked for removal (G)">Removed part</button>
+            <button data-mode="mix" title="Hear the original mix (O)">Original</button>
+          </div>
+          <div class="control" id="amountRow">
+            <label for="amount">Guitar removal</label
+            ><input type="range" id="amount" min="0" max="100" value="100" /><output id="amountText"
+              >100%</output
+            >
+          </div>
+          <div class="control">
+            <label for="speed">Speed</label
+            ><input
+              type="range"
+              id="speed"
+              min="25"
+              max="125"
+              step="1"
+              value="100"
+              list="marks"
+            /><datalist id="marks">
+              <option value="50"></option>
+              <option value="75"></option>
+              <option value="100"></option></datalist
+            ><button id="rateText" title="Click for speed presets">100%</button>
+          </div>
+          <div class="pair">
+            <div class="pitch">
+              <label for="pitch">Key</label>
+              <div class="stepper">
+                <button id="down" aria-label="Down one semitone">−</button
+                ><button id="pitch" title="Reset to the recording’s original key">Original</button
+                ><button id="up" aria-label="Up one semitone">+</button>
+              </div>
+            </div>
+            <button id="metro" aria-pressed="false" title="Metronome (M)" aria-label="Metronome">
+              <span data-icon="metro"></span><span id="bpm">103 BPM</span><i></i>
+            </button>
+          </div>
+        </div>
+        <div class="note">
+          <span data-icon="ear"></span>
+          <p id="hint"></p>
+        </div>
+      </section>
+    </main>
+    <div id="status" role="status" hidden></div>
+    <footer>
+      <div id="seekRow">
+        <span id="markers" hidden></span
+        ><input type="range" id="seek" min="0" max="10000" value="0" aria-label="Playback position" />
+      </div>
+      <div class="transport">
+        <button id="prev" data-icon="prev" aria-label="Previous song" title="Previous song"></button>
+        <button id="toggle" data-icon="play" aria-label="Play" title="Play or pause (Space)"></button>
+        <button id="next" data-icon="next" aria-label="Next song" title="Next song"></button>
+        <div id="clock"><span id="at">0:00</span> <span>/</span> <span id="duration"></span></div>
+      </div>
+      <div class="now">
+        <img id="mini" alt="" />
+        <div><strong id="nowTitle"></strong><span id="nowArtist"></span></div>
+      </div>
+      <div class="volume">
+        <button data-icon="volume" id="mute" aria-label="Mute"></button
+        ><input id="volume" type="range" min="0" max="100" value="85" aria-label="Player volume" />
+        <button id="ab" aria-label="Set loop range" aria-pressed="false">A–B</button
+        ><button
+          id="loop"
+          data-icon="repeat"
+          aria-label="Repeat"
+          aria-pressed="false"
+          title="Repeat current song or passage (L)"
+        ></button
+        ><button
+          id="shuffle"
+          data-icon="shuffle"
+          aria-label="Shuffle queue"
+          aria-pressed="false"
+          title="Shuffle queue"
+        ></button
+        ><button
+          id="queueToggle"
+          data-icon="queue"
+          aria-pressed="false"
+          aria-label="Show queue"
+        ></button>
+      </div>
+    </footer>
+    <div id="presets" hidden></div>
+    <dialog id="info">
+      <form method="dialog"><button aria-label="Close" data-icon="close"></button></form>
+      <h2>Listening guide</h2>
+      <p>
+        Choose a song from the queue. Use the section buttons below the cover to loop a passage. To make
+        your own loop, press <b>A–B</b> once at the start and again at the end. Press it a third time to
+        clear the range.
+      </p>
+      <p>
+        <b>Backing</b> keeps the vocal and subtracts the estimated guitar. <b>Removed part</b> solos the
+        full guitar estimate so you can hear any missing words or drum hits. <b>Original</b> plays the
+        source mix. A lower removal setting brings some guitar back.
+      </p>
+      <p id="technique"></p>
+      <p>
+        Click the speed value for presets. Pitch changes in semitones. Export saves the song, section or
+        marked range in a stereo 24-bit WAV, using the current mix, speed and key. The click and
+        listening volume stay out of the file. Export quality depends on the source recordings.
+      </p>
+      <p class="keys">
+        <b>Space</b> Play or pause &nbsp; <b>← →</b> Seek<br /><b>B</b> Backing &nbsp; <b>G</b> Removed
+        part &nbsp; <b>O</b> Original<br /><b>L</b> Repeat &nbsp; <b>M</b> Metronome &nbsp;
+        <b>/</b> Search<br /><b>[ ]</b> Mark loop &nbsp; <b>Esc</b> Clear loop
+      </p>
+      <p id="credits">
+        <a id="credit" target="_blank" rel="noopener"></a><span id="creditSep"> · </span
+        ><a id="artCredit" target="_blank" rel="noopener">Album artwork</a>
+      </p>
+      <p class="small">
+        Offline playback ·
+        <a href="https://github.com/Signalsmith-Audio/signalsmith-stretch" target="_blank" rel="noopener"
+          >Signalsmith Stretch</a
+        >
+      </p>
+    </dialog>
+    <script id="processor" type="text/plain">
+      /*WORKER*/
+    </script>
+    <script>
+      /*VENDOR*/
+    </script>
+    <script>
+      /*ENGINE*/
+    </script>
+    <script>
+      const SONGS=/*SONGS*/;
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>
