@@ -1,0 +1,24 @@
+# Keep all local session assets out of Git.
+/build/
+/dist/
+/local/
+node_modules/
+__pycache__/
+.venv/
+.DS_Store
+*.wav
+*.m4a
+*.opus
+*.aac
+*.mp3
+*.flac
+*.ogg
+*.mp4
+*.webm
+*.practice
+*.npy
+*.practice.html
+session.json
+*.zip
+*.part
+.env*

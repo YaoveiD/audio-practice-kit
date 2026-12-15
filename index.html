@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Soundcheck · 吉他练习室</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><g fill="currentColor" transform="skewX(-14) translate(6 0)"><rect x="0" y="10" width="4.4" height="12" rx="2"/><rect x="7" y="4" width="4.4" height="24" rx="2"/><rect x="14" y="0" width="4.4" height="32" rx="2"/><rect x="21" y="7" width="4.4" height="18" rx="2"/><rect x="28" y="12" width="4.4" height="8" rx="2"/></g></svg>Soundcheck<span>吉他练习室</span></div>
+    <nav><button id="help" class="plain" title="快捷键与说明" data-icon="keyboard">快捷键</button>
+    <button id="open" class="bordered" data-icon="folder">导入音轨</button></nav>
+  </header>
+  <main>
+    <section class="panel deck">
+      <div class="song">
+        <div class="art" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="paper" x2="0.8" y2="1"><stop stop-color="#ff672f"/><stop offset="1" stop-color="#cc2014"/></linearGradient>
+              <pattern id="strings" width="2.25" height="1" patternUnits="userSpaceOnUse"><path d="M0 0v1" stroke="#ffedd3" stroke-width=".66"/></pattern>
+              <pattern id="frets" width="22" height="9" patternUnits="userSpaceOnUse"><path d="M0 1h22" stroke="#f8ecce" stroke-width=".95"/></pattern>
+              <filter id="papergrain"><feTurbulence type="fractalNoise" baseFrequency=".88" numOctaves="3" stitchTiles="stitch"/></filter>
+            </defs>
+            <path fill="url(#paper)" d="M0 0h120v120H0z"/>
+            <path d="M-10 61L108 -5M-12 54L105 -11M-12 47L100 -15M-10 40L89 -16M10 130L138 56M20 132L142 61M32 132L144 67M48 131L144 75" stroke="#421c16" stroke-width="2.2" fill="none" opacity=".64"/>
+            <g transform="translate(51 76) rotate(36) translate(-49 -77)">
+              <path id="body" d="M38 65C26 56 23 36 12 35 2 34 7 50 11 60Q18 81 4 92C-18 111 3 148 40 152 86 158 110 118 92 97 84 88 81 82 84 69S95 52 87 50C78 47 71 73 59 67Z" fill="#25211d" stroke="#1e1916" stroke-width="4"/>
+              <use href="#body" x="-2" y="-3" fill="#fff0cc" style="fill:#fff0cc;stroke:none"/>
+              <path d="M36 62C24 53 22 33 10 32 0 31 5 47 9 57Q16 78 2 89C-20 108 1 145 38 149 84 155 108 115 90 94 82 85 79 79 82 66S93 49 85 47C76 44 69 70 57 64Z" fill="#f6e8c9" stroke="#29211b" stroke-width="1.3"/>
+              <path d="M33 66Q29 64 19 49Q29 78 18 96L30 111Q52 118 74 103L76 72 60 77 57 64Z" fill="#23211d" stroke="#251812" stroke-width="1"/>
+              <path d="M40 -43H56L58 77H38Z" fill="#221d19" stroke="#e6ba81" stroke-width="2"/>
+              <path d="M41 -43H55L57 76H39Z" fill="url(#frets)"/>
+              <g fill="#f8e7be"><circle cx="48" cy="14" r="1.5"/><circle cx="48" cy="32" r="1.5"/><circle cx="48" cy="50" r="1.5"/><circle cx="48" cy="68" r="1.5"/></g>
+              <g fill="#efd8af"><rect x="35" y="80" width="26" height="4" rx="2"/><rect x="35" y="89" width="26" height="4" rx="2"/><rect x="35" y="99" width="27" height="6" rx="1" transform="rotate(-9 48 102)"/></g>
+              <path d="M35 110h27v8H35z" fill="#938574" stroke="#332f2a" stroke-width="1.5"/>
+              <path d="M41 -32h14v146H41z" fill="url(#strings)"/>
+              <g fill="#e8c799" stroke="#201e18"><circle cx="69" cy="92" r="3.3"/><circle cx="72" cy="102" r="3.3"/></g>
+            </g>
+            <rect width="120" height="120" filter="url(#papergrain)" opacity=".19" style="mix-blend-mode:overlay"/>
+          </svg>
+        </div>
+        <div class="info"><h1 id="songName">Soundcheck</h1><div id="artist">本地音轨</div></div>
+        <div class="measure">
+          <div class="where"><span id="sectionName">前奏</span><span id="bar">第 1 小节</span></div>
+          <div id="beats" aria-label="当前拍"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+        </div>
+      </div>
+      <div class="timeline">
+        <div id="sections" aria-label="歌曲段落"></div>
+        <div id="wave" role="slider" tabindex="0" aria-label="播放位置" aria-valuemin="0" aria-valuenow="0">
+          <canvas id="waveform"></canvas>
+          <div id="selection" hidden></div>
+          <i id="playhead"></i><span id="hover" hidden></span>
+        </div>
+        <div class="times"><time id="position">0:00</time><span id="loopText"></span><time id="total">0:00</time></div>
+      </div>
+      <div class="transport">
+        <div class="loop">
+          <button id="a" class="bordered letter" title="标记起点 A">A</button>
+          <button id="b" class="bordered letter" title="标记终点 B">B</button>
+          <button id="loop" class="bordered" title="循环选区或当前段落 (L)" data-icon="loop" aria-pressed="false">循环</button>
+          <button id="clear" class="plain icon" title="清除循环点" aria-label="清除循环点" data-icon="x" hidden></button>
+        </div>
+        <div class="players">
+          <button id="prev" class="icon" title="上一段" data-icon="prev" aria-label="上一段"></button>
+          <button id="back" class="icon" title="后退一小节" data-icon="back" aria-label="后退一小节"></button>
+          <button id="play" class="icon" title="播放或暂停（空格）" data-icon="play" aria-label="播放"></button>
+          <button id="nextBar" class="icon" title="前进一小节" data-icon="forward" aria-label="前进一小节"></button>
+          <button id="next" class="icon" title="下一段" data-icon="next" aria-label="下一段"></button>
+        </div>
+        <div class="master"><button id="masterMute" class="icon" title="总音量" aria-label="总音量静音" data-icon="volume"></button><input id="master" aria-label="总音量" type="range" value="85"></div>
+      </div>
+    </section>
+    <div class="columns">
+      <section class="panel settings">
+        <div class="heading"><h2>练习速度</h2><div class="speedDisplay"><strong id="speed">100%</strong><span id="bpm">120 BPM</span></div></div>
+        <div class="speedLine"><button id="minus" class="icon bordered" aria-label="减速 5%" data-icon="minus"></button><input id="tempo" aria-label="播放速度" type="range" min="25" max="150" step="1" value="100"><button id="plus" class="icon bordered" aria-label="加速 5%" data-icon="plus"></button></div>
+        <div class="presets" id="presets"></div>
+        <div class="keyRow"><h2>调性</h2><div class="seg" id="keys"><button data-pitch="0">原调</button><button data-pitch="1" aria-pressed="true">升半音</button></div></div>
+      </section>
+      <section class="panel mixer">
+        <div class="heading"><h2>分轨混音</h2><button id="reset" class="plain" data-icon="reset">重置</button></div>
+        <div id="tracks"></div>
+      </section>
+    </div>
+    <section class="panel clickRow">
+      <div class="met"><span data-icon="metronome"></span><h2>节拍器</h2><button id="metronome" class="switch" role="switch" aria-label="节拍器" aria-checked="false"></button></div>
+      <div class="clickVol"><span>音量</span><input type="range" aria-label="节拍器音量" id="clickVolume" value="48"><output id="clickVal">48%</output></div>
+      <div class="counts"><span>预备拍</span><div class="seg" id="count"><button data-count="0" aria-pressed="true">关</button><button data-count="1">1 小节</button><button data-count="2">2 小节</button></div></div>
+    </section>
+    <footer><span id="note">音轨仅在本机播放。</span><button class="plain" id="about" data-icon="info">音轨说明</button></footer>
+  </main>
+  <dialog id="dialog">
+    <div class="heading"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="关闭" data-icon="x"></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <script src="vendor/SignalsmithStretch.js"></script>
+  <!-- LOCAL_AUDIO -->
+  <script src="src/engine.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
