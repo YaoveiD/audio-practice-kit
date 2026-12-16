@@ -1333,9 +1333,9 @@ select:focus-visible {
 }
 main:has(#lesson:not([hidden])) #classic {
   max-width: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  flex-wrap: wrap;
   gap: 10px 20px;
   padding: 14px 0;
   margin: 0;
@@ -1343,13 +1343,11 @@ main:has(#lesson:not([hidden])) #classic {
   border: none;
 }
 main:has(#lesson:not([hidden])) #modes {
-  flex: 1;
   min-width: min(300px, 100%);
   max-width: 450px;
   margin: 0;
 }
 main:has(#lesson:not([hidden])) #amountRow {
-  flex: 1;
   min-width: min(280px, 100%);
   margin: 0;
 }
@@ -1399,21 +1397,13 @@ main:has(#lesson:not([hidden])) #amountRow {
   #tabPart { order: 1; width: 100%; max-width: none; }
   #tabBars { margin-left: auto; }
   #tabLoops { gap: 4px; }
-  #tabLoops:has(:nth-child(5))::before { display: none; }
-  #tabLoops:has(:nth-child(5)) button { padding-inline: 7px; }
-  #tabLoops:has(:nth-child(7)) {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    width: 100%;
-  }
-  #tabLoops:has(:nth-child(7)) button:first-child { grid-column: 1 / -1; }
   #neck .line { justify-content: space-between; }
 }
 #tabLoops { flex-wrap: wrap; }
 #tabLoops::before { content: 'Loop'; color: #aaaeb7; font-size: 13px; margin-right: 5px; }
 #lessonPanels {
   display: grid;
-  grid-template-columns: 1.7fr 1fr;
+  grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
   gap: 24px;
   margin-top: 16px;
 }
@@ -1421,10 +1411,131 @@ main:has(#lesson:not([hidden])) #amountRow {
   display: flex;
   min-width: 0;
 }
-#notation { gap: 8px; flex-wrap: wrap; }
-.tabBar { flex: 1 1 270px; }
-.tabBar:has(:nth-child(17)) { flex-basis: 100%; }
-#neck { align-self: center; }
+#notation { flex-direction: column; gap: 12px; }
+.staffLine { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.tabBar { position: relative; min-width: 0; }
+.tabBar::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: calc(46px + var(--string) * .5);
+  height: calc(5 * var(--string));
+  width: 1.5px;
+  background: #a4a5ac;
+}
+.partScore { min-width: 0; }
+.partCaption { color: #c0c2ca; font-size: 12px; font-weight: 640; padding: 4px 7px; }
+.partCaption[aria-pressed=true] { color: var(--gold); }
+.tabBar .stringLabels, #notation .tabSlot {
+  grid-template-rows: 46px repeat(6, var(--string)) 26px;
+  align-content: start;
+}
+.tabBar .stringLabels::before {
+  content: '4/4';
+  align-self: start;
+  margin-top: 5px;
+  font-size: 10px;
+  color: #c1c3cb;
+}
+.tabBar .tabSlot { font-size: 11px; padding: 0; align-items: start; line-height: 20px; }
+.tabBar .tabSlot b { align-self: center; z-index: 1; }
+.tabBar .tabSlot::before { inset: 46px 0 26px; }
+.tabSlot > :is(span, svg) { position: absolute; pointer-events: none; }
+.tabSlot svg { stroke: #ffd3aa; fill: none; stroke-width: 1.55; overflow: visible; }
+.tabSlot .join {
+  top: calc(46px + var(--string) * (var(--line) - .5) - 12px);
+  right: 50%;
+  height: 24px;
+}
+.tabSlot .legato { top: calc(46px + var(--string) * (var(--line) - .5) - 23px); }
+.tabSlot :is(.joinName, .playingMark, .bendSize) {
+  font: 600 11px/1.1 ui-monospace, monospace;
+  color: #ffcd9e;
+  white-space: nowrap;
+}
+.tabSlot .joinName {
+  top: calc(46px + var(--string) * (var(--line) - .5) - 24px);
+  transform: translateX(-50%);
+  background: #16171a;
+  z-index: 2;
+}
+.playingMark { top: 27px; }
+.tabSlot .bendArrow { top: 23px; height: 23px; left: 50%; }
+.tabSlot .bendSize { top: 14px; transform: translateX(-50%); }
+.tabSlot .vibrato { top: 24px; left: 15%; height: 18px; }
+.rhythmStem { bottom: 5px; height: 17px; width: 1.25px; background: #b1b5bf; }
+.rhythmStem.dotted::after { position: absolute; content: '•'; left: 4px; top: -4px; }
+.rhythmStem.halfNote { height: 10px; }
+.rhythmBeam { left: 50%; height: 2.5px; background: #b1b5bf; }
+.tabSlot .rhythmRest {
+  bottom: 2px;
+  width: 15px;
+  height: 21px;
+  stroke: #bdc1ca;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.35;
+}
+#notation .tabSlot[aria-current] .rhythmStem { background: var(--gold); }
+#lesson .scoreTools { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+#tabVoices, .scoreActions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+#tabVoices button, .quietAction {
+  font-size: 12px;
+  font-weight: 580;
+  padding: 7px 11px;
+  color: #d2d3db;
+  border: 1px solid #ffffff24;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+#tabVoices button[aria-pressed=true], #lesson .quietAction[aria-pressed=true] {
+  background: #ffb47c17; color: var(--gold); border-color: #ffb47c80;
+}
+#scoreHint, #compareTip { font-size: 13px; line-height: 1.5; color: #b9bbc3; margin-top: 12px; }
+#scoreHint:empty, #techKey:empty { display: none; }
+#techKey { display: flex; align-items: center; gap: 6px 13px; flex-wrap: wrap; margin-top: 10px; }
+#techKey span { font-size: 12px; color: #cccdd3; }
+#techKey b { color: var(--gold); margin-right: 4px; }
+#compareTools { color: #ff9aa7; border-color: #ff385348; }
+#compareTip { width: 100%; }
+.compareHead { gap: 16px; }
+#classic #mixHeading { font-size: 18px; }
+main:has(#lesson:not([hidden])) #method { margin-top: 0; }
+main:has(#lesson:not([hidden])) #compareTip { margin: 0; }
+main:has(#lesson:not([hidden])) .compareHead { justify-content: flex-start; }
+main:has(#lesson:not([hidden])) #compareTip { grid-column: 1 / -1; }
+#mixTop { flex-wrap: wrap; }
+@container (max-width: 815px) {
+  #compareTools { margin-left: 10px; }
+  main:has(#lesson:not([hidden])) #classic { grid-template-columns: minmax(0, 1fr); }
+  main:has(#lesson:not([hidden])) .compareHead { justify-content: space-between; }
+  main:has(#lesson:not([hidden])) #modes { max-width: none; }
+}
+@container (max-width: 1200px) {
+  #notation.dense .staffLine { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  #notation.dense.stacked .staffLine:has(.currentBar) .tabBar:not(.currentBar) { display: none; }
+}
+@container (max-width: 620px) {
+  #notation .staffLine { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  #notation.stacked .staffLine:has(.currentBar) .tabBar:not(.currentBar) { display: none; }
+  #tabVoices button, .quietAction { font-size: 12px; padding: 7px 8px; }
+  #notation.dense .tabSlot b { font-size: clamp(11px, 3cqw, 13px); padding-inline: 0; }
+  #notation.dense .tabSlot .playingMark { font-size: 9px; }
+  .tabSlot .bendSize { font-size: 10px; }
+  #lesson .tabSlot .joinName { font-size: 10px; }
+  #notation .stringLabels { width: 20px; }
+  #neck { max-width: 100%; }
+}
+@container (max-width: 370px) {
+  #tabVoices { gap: 3px; }
+  #tabVoices button, .scoreActions button { font-size: 11px; padding: 7px 6px; }
+}
+#neck { align-self: start; min-width: 0; }
+#neck .line { align-items: baseline; }
+#playingNote { text-wrap: balance; margin-left: auto; }
+#tabTuning { flex-shrink: 0; }
+#neck #frets { scrollbar-width: thin; padding-bottom: 6px; }
+
 #frets { margin-top: 8px; }
 .stringLabels, .tabSlot, .fret {
   display: grid;
@@ -1473,7 +1584,7 @@ main:has(#lesson:not([hidden])) #amountRow {
 #lesson .tabSlot[aria-current] { background-color: #ffb47c20; color: var(--gold); }
 .tabSlot[aria-current] b, .fret b[aria-current] { color: #20170f; background: var(--gold); }
 @container (max-width: 910px) {
-  #lessonPanels { grid-template-columns: 1fr; }
+  #lessonPanels { grid-template-columns: minmax(0, 1fr); }
   #neck { max-width: 500px; width: 100%; margin: auto; }
 }
 @container (max-width: 545px) {

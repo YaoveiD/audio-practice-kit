@@ -10,7 +10,8 @@
       "color": "#315368",
       "mix": "rehearsal/mix.wav",
       "guitars": {
-        "take": {"label": "Guitar", "file": "rehearsal/guitar.wav"}
+        "take": {"label": "First separator", "file": "rehearsal/guitar.wav"},
+        "alternate": {"label": "Second separator", "file": "rehearsal/alternate-guitar.wav"}
       },
       "hint": "Listen for the stops before the chorus.",
       "sets": [
@@ -27,6 +28,10 @@
           ]
         }
       ],
+      "tabParts": {
+        "rhythm": {"label": "Rhythm guitar", "tracks": {"takes": "left"}},
+        "lead": {"label": "Lead guitar", "tracks": {"takes": "solo"}}
+      },
       "sections": [
         {"label": "Intro", "start": 0},
         {"label": "Chorus", "start": 38.52}
@@ -42,6 +47,30 @@
             [[[5, 3], [4, 5]], null, "mute", [4, 5], "rest", [3, 5], null, "mute"],
             ["rest", [5, 5], [4, 7], null, [[5, 5], [4, 7]], "mute", [4, 7], null]
           ]
+        },
+        {
+          "id": "duo",
+          "title": "Guitar answer",
+          "startBeat": 80,
+          "bars": 4,
+          "tabPitch": 1,
+          "focus": "lead",
+          "tabs": {
+            "rhythm": {
+              "hint": "Mute the first chord with your picking hand.",
+              "tab": [
+                [{"note": [[5, 3], [4, 5]], "mark": "pm"}, null, "mute", null, [5, 5], null, "rest", null]
+              ]
+            },
+            "lead": {
+              "hint": "Slide into the seventh fret and release the bend before the next bar.",
+              "tab": [
+                [[2, 5], {"note": [2, 7], "link": "slide"}, {"note": [2, 8], "link": "hammer"},
+                 {"note": [2, 7], "link": "pull"}, {"note": [2, 8], "bend": 2, "release": true}, null, null, null],
+                [{"note": [1, 5], "mark": "vibrato"}, null, null, null, "rest", null, null, null]
+              ]
+            }
+          }
         },
         {
           "id": "chorus",

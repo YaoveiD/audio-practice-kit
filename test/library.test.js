@@ -187,3 +187,73 @@ test('chord shapes, muted strokes, open strings and rests stay in range', () => 
   assert.equal(tabFingering([[chord]], 1).at(2), 3);
   assert.ok(Number.isFinite(tabFingering([['mute', 'rest']], 0).high));
 });
+
+function scoreHelpers() {
+  const context = { $: () => ({}), current: 'demo', song: () => ({
+    tabParts: { left: { label: 'Rhythm' }, right: { label: 'Lead' } }
+  }) };
+  return vm.runInNewContext(src('score') + '\n' + src('tab') +
+    '\n({scoreXML, attackInfo, scoreParts, activePart, shownParts, partChoices, stackedSongs,' +
+    ' tabFingering, use: clip => { lesson = clip; }})', context);
+}
+
+test('stacking scores and changing the focal part leaves source patterns alone', () => {
+  const a = scoreHelpers();
+  const clip = { focus: 'right', tabs: {
+    right: { tab: [[[1, 9], ...Array(15).fill(null)]] },
+    left: { tab: [[{ note: [[5, 1], [4, 3]], mark: 'down' }, ...Array(7).fill(null)]] },
+  } };
+  const original = JSON.stringify(clip);
+  a.use(clip);
+  assert.equal(a.shownParts()[0].label, 'Lead');
+  a.partChoices.set('demo', 'left');
+  assert.equal(a.shownParts()[0].label, 'Rhythm');
+  a.stackedSongs.add('demo');
+  assert.deepEqual(Array.from(a.shownParts(), (s) => s.tab[0].length), [8, 16]);
+  assert.equal(a.activePart(a.shownParts()).label, 'Rhythm');
+  assert.equal(JSON.stringify(clip), original);
+  assert.equal(a.scoreParts({ tab: clip.tabs.left.tab })[0].label, 'Guitar');
+});
+
+test('technique links span holds and score time includes silence and dead strokes', () => {
+  const a = scoreHelpers();
+  const bar = [[2, 5], null, { note: [2, 7], link: 'slide' }, null, 'rest', null, 'mute', null];
+  const attacks = a.attackInfo(bar);
+  assert.equal(attacks[0].startLink, 'slide');
+  assert.equal(attacks[1].distance, 2);
+  assert.equal(attacks[1].from, 5);
+  assert.deepEqual(Array.from(attacks, (n) => n.duration), [4, 4, 4, 4]);
+  const shape = a.tabFingering([bar], -6);
+  assert.equal(shape.at(5), 11);
+  assert.equal(shape.at(7), 13);
+  assert.equal(shape.folded, true);
+});
+
+test('MusicXML repeats both parts with technique pairs, pitch and valid note lengths', () => {
+  const a = scoreHelpers();
+  const lead = [[2, 3], { note: [2, 5], link: 'hammer' }, { note: [2, 3], link: 'pull' },
+    { note: [2, 7], link: 'slide' }, { note: [2, 9], bend: 2, release: true }, null, 'rest', null];
+  const rhythm = [{ note: [[5, 2], [4, 4]], mark: 'pm' }, ...Array(7).fill(null),
+    'mute', ...Array(7).fill(null)];
+  const xml = a.scoreXML('A < B & C', 85, 2, [
+    { label: 'R & L', tab: [rhythm] }, { label: 'Lead', tab: [lead] }
+  ], 1);
+  assert.match(xml, /A &lt; B &amp; C/);
+  assert.match(xml, /R &amp; L/);
+  assert.match(xml, /<sound tempo="85"/);
+  assert.match(xml, /<string>5<\/string><fret>3<\/fret>/);
+  assert.equal((xml.match(/<score-part id=/g) || []).length, 2);
+  assert.equal((xml.match(/<measure number=/g) || []).length, 4);
+  for (const tag of ['slide', 'hammer-on', 'pull-off'])
+    for (const side of ['start', 'stop'])
+      assert.equal(xml.split('<' + tag + ' type="' + side + '"').length - 1, 2);
+  assert.equal(xml.split('<bend-alter>2</bend-alter>').length - 1, 4);
+  assert.equal(xml.split('<release/>').length - 1, 2);
+  assert.equal(xml.split('<notehead>x</notehead>').length - 1, 2);
+  for (const [, bar] of xml.matchAll(/<measure [^>]+>(.*?)<\/measure>/g)) {
+    const beats = [...bar.matchAll(/<note>(.*?)<\/note>/g)]
+      .filter(([, note]) => !note.includes('<chord/>'))
+      .reduce((t, [, note]) => t + Number(note.match(/<duration>(\d+)</)[1]), 0);
+    assert.equal(beats, 16);
+  }
+});

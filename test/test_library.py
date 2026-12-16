@@ -116,6 +116,45 @@ class LibraryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'grid'):
             tab_metadata(clip, dict(song, grid=[0, .5, 1, 1.5]))
 
+    def test_multi_part_tab_with_shared_clock_and_tool_options(self):
+        parts = dict(one=dict(label='Left'), two=dict(label='Right'))
+        left = dict(tab=[[[5, 3], None, 'mute', 'rest', [5, 5], None, None, None]])
+        right = dict(tab=[[[1, 5], dict(note=[1, 7], link='hammer'),
+                           dict(note=[1, 5], link='pull'), dict(note=[1, 9], link='slide'),
+                           dict(note=[1, 12], bend=2, release=True)] + [None] * 11])
+        clip = dict(id='study', title='Study', bars=1, startBeat=0,
+                    tabs=dict(one=left, two=right), focus='two')
+        self.item.update(tabParts=parts, clips=[clip],
+                         guitars=dict(first=dict(label='A', file='full.wav'),
+                                      second=dict(label='B', file='full.wav')))
+        page = self.pack([self.item]).read_text()
+        data = json.JSONDecoder().raw_decode(page.split('const SONGS=')[1])[0]['demo']
+        self.assertEqual(data['clips']['study']['focus'], 'two')
+        self.assertEqual(data['clips']['study']['tabs'], clip['tabs'])
+        self.assertEqual(data['clips']['study']['tabBeats'], [0, .5, 1, 1.5, 2])
+        self.assertEqual(data['audioKey'], 'demo-full-ab')
+        self.assertEqual([p.name for p in (self.out / 'audio').iterdir()], ['demo-full-ab.js'])
+        parts['one']['tracks'] = dict(missing='left')
+        with self.assertRaisesRegex(ValueError, 'Unknown track'):
+            self.pack([self.item])
+
+    def test_reject_bad_techniques_and_part_references(self):
+        song = dict(bpm=120, duration=2, tabParts={'one': dict(label='Lead')})
+        clip = dict(title='Study', bars=1, startBeat=0)
+        for note in [dict(note=[1, 4], link='pull'), dict(note=[2, 4], link='slide'),
+                     dict(note=[1, 1], link='hammer'), dict(note=[1, 3], link='slide'),
+                     dict(note=[1, 4], mark='unknown'), dict(note=[1, 3], bend=True),
+                     dict(note=[1, 3], bend=0), dict(note=[1, 3], release=True),
+                     dict(note=[[1, 3], [2, 3]], bend=1), dict(note=[3, 4], typo=True)]:
+            with self.subTest(note=note), self.assertRaises(ValueError):
+                tab_metadata(dict(clip, tab=[[[1, 3], note] + [None] * 6]), song)
+        score = dict(tab=[['rest'] + [None] * 7])
+        for fields in [dict(tabs={}), dict(tabs={'left': score}),
+                       dict(tabs={'one': score}, focus='two'),
+                       dict(tabs={'one': score}, tab=score['tab'])]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                tab_metadata(dict(clip, **fields), song)
+
     def test_invalid_markers(self):
         for times in ([1, 1], [0.5, 0.25], [-1], [2]):
             self.item['sections'] = [dict(label='Cue', start=t) for t in times]

@@ -111,6 +111,7 @@
               ><button data-preset="rhythm">Rhythm off</button
               ><button data-preset="cut">Guitars only</button><button data-preset="mix">Full mix</button>
             </div>
+            <button id="compareTools" class="quietAction" hidden>Compare tools</button>
             <button id="resetMix" title="Reset all tracks" aria-label="Reset mixer">
               <svg
                 width="16"
@@ -140,7 +141,10 @@
             </div>
           </div>
           <section id="classic" hidden>
-            <h2 id="mixHeading">Guitar mix</h2>
+            <div class="line compareHead">
+              <h2 id="mixHeading">Guitar mix</h2>
+              <button id="backToTracks" class="quietAction" hidden>Back to tracks</button>
+            </div>
             <div id="method" role="group" aria-label="Separation method"></div>
             <div id="modes" class="segments" role="group" aria-label="Listening mode">
               <button data-mode="back">Backing</button><button data-mode="cut">Removed part</button
@@ -152,6 +156,7 @@
                 >100%</output
               >
             </div>
+            <p id="compareTip" hidden></p>
           </section>
           <div id="sections" aria-label="Go to section"></div>
           <section id="lesson" aria-label="Guitar practice" hidden>
@@ -163,11 +168,21 @@
               </div>
               <div id="tabLoops" class="segments" role="group" aria-label="Loop practice range"></div>
             </div>
+            <div class="line scoreTools">
+              <div id="tabVoices" role="group" aria-label="Choose a guitar part"></div>
+              <div class="scoreActions">
+                <button id="stackTabs" class="quietAction" aria-pressed="false">Show all</button>
+                <button id="soloPart" class="quietAction" aria-pressed="false">Solo part</button>
+                <button id="scoreFile" class="quietAction" title="Save the displayed parts as MusicXML">MusicXML ↓</button>
+              </div>
+            </div>
             <div id="lessonPanels">
               <div id="notation" aria-label="Guitar tablature"></div>
               <div id="neck">
                 <div class="line"><span id="tabTuning">Standard tuning</span><strong id="playingNote"></strong></div>
                 <div id="frets" aria-hidden="true"></div>
+                <p id="scoreHint"></p>
+                <div id="techKey" aria-label="Techniques in this part"></div>
               </div>
             </div>
           </section>
@@ -231,9 +246,18 @@
         jump. Drag across the waveform to loop a passage, or press
         <b>A–B</b> once at each end. Press <b>Esc</b> to clear the loop.
       </p>
+      <p>
+        Click <b>Compare tools</b> to audition full-song separators. Use <b>Backing</b> for the
+        residual with vocals, or <b>Removed part</b> to check for lost notes. Number keys switch tools.
+      </p>
       <p id="tabGuide">
-        Choose <b>Show tab</b> and a passage to follow the fretboard. Stacked numbers sound together.
+        Choose <b>Show tab</b> and a passage to follow the fretboard. Select a guitar part or use
+        <b>Show all</b> for aligned scores. Changing the displayed part leaves audio alone.
+        <b>Solo part</b> auditions the mapped track in the mixer. MusicXML saves the passage in
+        the current key. Stacked numbers sound together.
         <b>×</b> marks a muted stroke, <b>–</b> a rest. A blank carries the previous position.
+        A diagonal line marks a slide, H and P connect hammer-ons and pull-offs, and a curved arrow
+        shows a bend in whole tones. A wavy line means vibrato. P.M. marks palm muting.
         Click a beat to seek or a bar to loop. Click the selected loop again to clear it.
       </p>
       <p id="technique"></p>

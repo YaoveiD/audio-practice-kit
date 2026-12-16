@@ -57,7 +57,7 @@ def page(library, out):
     replacements = {
         'CSS': source('player.css'), 'WORKER': worker, 'VENDOR': mix_worklet(vendor),
         'ENGINE': (ROOT / 'src' / 'engine.js').read_text(encoding='utf-8'),
-        'APP': '\n'.join(source(f) for f in ('app.js', 'tab.js', 'console.js')), 'SONGS': payload,
+        'APP': '\n'.join(source(f) for f in ('app.js', 'score.js', 'tab.js', 'console.js')), 'SONGS': payload,
     }
     for key, value in replacements.items():
         text = replace_once(text, '/*' + key + '*/', value.replace('</script', r'<\/script'))
@@ -166,6 +166,10 @@ def bundle(root, spec, key, directory):
             if not grid or not all(math.isfinite(t) for t in grid) or grid[0] < 0 or any(
                     t >= u for t, u in zip(grid, grid[1:])):
                 raise ValueError('The beat grid must contain increasing times in seconds')
+        if len(methods) > 1:
+            # Leave the single-estimate file usable by earlier offline builds.
+            key += '-ab'
+            data['audioKey'] = key
         write_bundle(key, tracks, directory / (key + '.js'))
         return data
 
@@ -221,34 +225,98 @@ def track_sets(root, spec, directory, length):
     return result
 
 
-def tab_metadata(clip, song):
-    """Validate a guitar exercise. A beat-indexed tab uses the full song's audio and clock."""
-    tab, bars = clip['tab'], clip.get('bars')
+def tab_parts(spec, sets):
+    """Relate written parts to their optional audio tracks across editions."""
+    parts = spec.get('tabParts', {})
+    if not isinstance(parts, dict):
+        raise ValueError('tabParts must map identifiers to part descriptions')
+    for key, part in parts.items():
+        identifier(key)
+        if (not isinstance(part, dict) or not isinstance(part.get('label'), str)
+                or not part['label'].strip() or not isinstance(part.get('tracks', {}), dict)):
+            raise ValueError('Each tab part needs a label and optional track mappings')
+        for bank, name in part.get('tracks', {}).items():
+            if bank not in sets or not any(t['id'] == name for t in sets[bank]['tracks']):
+                raise ValueError(f'Unknown track for tab part {key}')
+    return parts
+
+
+def tab_slot(slot, previous):
+    """Validate one attack. A connector ends on this note, on the same string."""
+    if slot is None:
+        return previous
+    if slot in ('rest', 'mute'):
+        return None
+    meta = slot if isinstance(slot, dict) else {}
+    note = meta.get('note') if isinstance(slot, dict) else slot
+    if not isinstance(note, list) or not note:
+        raise ValueError('Invalid tab slot')
+    notes = note if isinstance(note[0], list) else [note]
+    strings = set()
+    for item in notes:
+        if (not isinstance(item, list) or len(item) != 2
+                or any(type(n) is not int for n in item)
+                or item[0] not in range(1, 7) or item[1] not in range(25)):
+            raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
+        if item[0] in strings:
+            raise ValueError('Use each string at most once in a chord')
+        strings.add(item[0])
+    if set(meta) - {'note', 'link', 'mark', 'bend', 'release'}:
+        raise ValueError('Unknown tab technique')
+    if 'mark' in meta and meta['mark'] not in (
+            'vibrato', 'pm', 'down', 'up', 'accent', 'staccato', 'ring', 'tap'):
+        raise ValueError('Unknown playing mark')
+    single = notes[0] if len(notes) == 1 else None
+    if 'link' in meta:
+        link = meta['link']
+        if (link not in ('slide', 'hammer', 'pull') or not single or not previous
+                or previous[0] != single[0] or single[1] == previous[1]
+                or (link == 'hammer' and single[1] < previous[1])
+                or (link == 'pull' and single[1] > previous[1])):
+            raise ValueError('Connect different frets on the same string in the correct direction')
+    if 'bend' in meta and (not single or type(meta['bend']) is not int
+                           or meta['bend'] not in range(1, 5)):
+        raise ValueError('Bend a single note by 1–4 semitones')
+    if 'release' in meta and ('bend' not in meta or type(meta['release']) is not bool):
+        raise ValueError('A release belongs to a bend')
+    return single
+
+
+def check_pattern(tab, bars):
     if (not isinstance(tab, list) or not tab or type(bars) is not int or bars <= 0
             or bars % len(tab) or not isinstance(tab[0], list) or len(tab[0]) not in (8, 16)):
         raise ValueError('Use a whole number of repeats of 8 or 16 slots per 4/4 bar')
-    reference = clip.get('tabPitch', 0)
-    if type(reference) is not int or abs(reference) > 12:
-        raise ValueError('tabPitch must be a whole number of semitones from -12 to +12')
     for bar in tab:
         if not isinstance(bar, list) or len(bar) != len(tab[0]) or bar[0] is None:
             raise ValueError('Use matching bars, starting with a note, chord, mute or rest')
+        previous = None
         for slot in bar:
-            if slot is None or slot in ('rest', 'mute'):
-                continue
-            if not isinstance(slot, list) or not slot:
-                raise ValueError('Invalid tab slot')
-            notes = slot if isinstance(slot[0], list) else [slot]
-            strings = set()
-            for note in notes:
-                if (not isinstance(note, list) or len(note) != 2
-                        or any(type(n) is not int for n in note)
-                        or note[0] not in range(1, 7) or note[1] not in range(25)):
-                    raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
-                if note[0] in strings:
-                    raise ValueError('Use each string at most once in a chord')
-                strings.add(note[0])
-    data = dict(tab=tab, tabPitch=reference)
+            previous = tab_slot(slot, previous)
+
+
+def tab_metadata(clip, song):
+    """All scores in a passage share the same clock, even at different subdivisions."""
+    bars, reference = clip.get('bars'), clip.get('tabPitch', 0)
+    if type(reference) is not int or abs(reference) > 12:
+        raise ValueError('tabPitch must be a whole number of semitones from -12 to +12')
+    data = dict(tabPitch=reference)
+    if 'tabs' in clip:
+        scores = clip['tabs']
+        if ('tab' in clip or not isinstance(scores, dict) or not scores
+                or 'startBeat' not in clip):
+            raise ValueError('Use tabs with startBeat and at least one score')
+        for key, score in scores.items():
+            if (key not in song.get('tabParts', {}) or not isinstance(score, dict)
+                    or not isinstance(score.get('hint', ''), str)):
+                raise ValueError(f'Invalid score or unknown tab part {key}')
+            check_pattern(score.get('tab'), bars)
+        focus = clip.get('focus', next(iter(scores)))
+        if not isinstance(focus, str) or focus not in scores:
+            raise ValueError('Choose a tab part that has a score in this passage')
+        data.update(tabs=scores, focus=focus)
+    else:
+        check_pattern(clip['tab'], bars)
+        data['tab'] = clip['tab']
     if 'startBeat' not in clip:
         if 'mix' not in clip:
             raise ValueError('Provide startBeat to follow the full song without a clip file')
@@ -303,6 +371,7 @@ def build(manifest, out):
         meta.update(bundle(root, spec, name + '-full', audio))
         length = round(meta['duration'] * RATE)
         meta['sets'] = track_sets(root, spec, audio, length)
+        meta['tabParts'] = tab_parts(spec, meta['sets'])
         meta['sections'] = []
         for marker in spec.get('sections', []):
             if not marker.get('label') or not 0 <= marker['start'] < meta['duration']:
@@ -314,7 +383,7 @@ def build(manifest, out):
             cid = identifier(clip['id'])
             if cid == 'full' or cid in meta['clips'] or not clip.get('title'):
                 raise ValueError('Provide a unique section id and title')
-            if 'tab' in clip:
+            if 'tab' in clip or 'tabs' in clip:
                 data = tab_metadata(clip, meta)
                 if 'startBeat' not in clip:
                     data.update(bundle(root, clip, name + '-' + cid, audio))

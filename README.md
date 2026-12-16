@@ -45,7 +45,22 @@ Add a tab to the song’s `clips` array as shown in [the library example](exampl
 - Each slot can be a note `[string, fret]`, a chord such as `[[5, 3], [4, 5]]`, a muted stroke `"mute"`, a silence `"rest"`, or a hold `null`. Start each bar with an explicit attack or rest. String 1 is high E. Frets run from 0 to 24.
 - `tabPitch` gives the semitone shift at which the written shapes match the backing. It defaults to 0. For a tune arranged a semitone above the source, set both the song’s `pitch` and the passage’s `tabPitch` to 1. The fretboard indicates octave adjustments when a shape would go out of range.
 
+### Write a separate score for each guitar
+
+Declare named `tabParts` on the song. Each part needs a label. Its optional `tracks` map connects a track set ID to a lane ID for **Solo part**. One written part can follow different lanes across editions. Add a `tabs` map to a beat-indexed clip and put a `tab` pattern and optional `hint` inside each part. The parts share the passage length and downbeat. They can have different repeat lengths and subdivisions. Choose a default part with `focus`. A deliberate rest is `["rest", null, null, null, null, null, null, null]`.
+
+The [example duet](examples/library.json) shows the single-part and multi-part formats. Select a part to focus its fretboard, or choose **Show all** for aligned staves. Changing the view keeps the current mix, playhead and loop. **Solo part** explicitly solos the corresponding mixer lane. Choose **MusicXML** to download the visible parts for the entire passage in the current key, with repeats written out. The score uses standard guitar tuning and one tempo based on the current practice speed. It omits the recording's fine timing variations. MusicXML support for performance marks varies by editor.
+
+- Wrap a note or chord in an object with `note` to add a technique. Use `"link": "slide"`, `"hammer"` or `"pull"` on the destination note. Connect two single notes on the same string in one bar. Holds between them are allowed.
+- `{"note": [2, 8], "bend": 2, "release": true}` means bend the B string up a whole tone and return. Bend values are 1–4 semitones. A curved arrow shows the interval in tones.
+- The optional `mark` accepts `pm`, `vibrato`, `ring`, `tap`, `accent`, `staccato`, `down` or `up`. Dead strokes, rests and palm-muted pitched notes are distinct.
+- Link directly with `Soundcheck.html?song=rehearsal&clip=duo&part=lead&stack=1`. Add `&view=compare` to open the full-length separator comparison at the same passage.
+
 ### Compare guitar estimates
+
+Put two or more aligned guitar estimates in the song’s `guitars` object to get **Compare tools** in the mixer. Each file must contain only the estimated guitar bus at the source gain. Use the same stereo master, sample rate and start time for all tools. Avoid independently normalizing the stems. The packer checks the sample count. Check clock offsets separately, especially for lossy formats. If the tool supplies a backing instead, subtract that aligned backing from the original to obtain its removed part.
+
+**Compare tools** keeps the marked range, practice speed, pitch and score. **Back to tracks** restores the previous faders. Switching between the mixer and the comparison may require a fresh decode. Once the comparison loads, switching tools works against the same running audio clock. **Original** bypasses separation for a reference check.
 
 **Backing** subtracts the selected guitar estimate from the mix before stretching. **Removed part** lets you check whether the estimate contains vocals or drums. Lower **Guitar removal** if you hear unwanted loss. Click a numbered method or use the **1–9** keys to switch estimates without restarting playback. Press **B**, **G** or **O** to switch listening modes.
 

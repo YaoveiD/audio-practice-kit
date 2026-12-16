@@ -60,6 +60,7 @@ function refreshFaders() {
     );
   }
   $('save').disabled = exporting || !gains.some(Boolean);
+  updatePartSolo();
   applyMix();
 }
 function drawPosition(t) {
@@ -259,10 +260,13 @@ function displaySession() {
   list.replaceChildren();
   $('songCount').textContent = ids.length;
   for (const [id, src] of Object.entries(s.sets || {})) list.add(new Option(src.label, 'set:' + id));
-  const base = Object.keys(s.methods).length ? 'Guitar mix' : 'Original mix';
+  const compare = Object.keys(s.methods).length > 1;
+  $('compareTools').hidden = !detailed() || !compare;
+  $('backToTracks').hidden = detailed() || !Object.keys(s.sets || {}).length;
+  const base = compare ? 'Compare tools' : Object.keys(s.methods).length ? 'Guitar mix' : 'Original mix';
   list.add(new Option(list.length ? base : 'Full song', 'base'));
   for (const [id, clip] of Object.entries(s.clips))
-    if (!clip.tab) list.add(new Option('Compare · ' + clip.title, 'clip:' + id));
+    if (!hasTab(clip)) list.add(new Option('Compare · ' + clip.title, 'clip:' + id));
   list.value = detailed() ? 'set:' + setId : isFull() ? 'base' : 'clip:' + part;
   list.hidden = list.options.length < 2;
   $('mixTop').hidden = $('timeline').hidden = !detailed();
@@ -280,7 +284,17 @@ function displaySession() {
     drawFaders();
   }
 }
+const lastBank = new Map();
+$('compareTools').onclick = () => {
+  lastBank.set(current, setId);
+  mode = 'back';
+  select(current, 'full', wantsPlay || !!engine?.playing, '', true);
+};
+$('backToTracks').onclick = () => {
+  select(current, 'full', wantsPlay || !!engine?.playing, lastBank.get(current), isFull());
+};
 $('sourceSelect').onchange = (e) => {
+  if (detailed()) lastBank.set(current, setId);
   const [kind, id] = e.target.value.split(':');
   const keep = isFull() && kind !== 'clip';
   select(
@@ -362,6 +376,11 @@ const initialClip = params.get('clip');
 const linkedClip = initialClip && Object.hasOwn(SONGS[initialSong].clips, initialClip)
   ? SONGS[initialSong].clips[initialClip]
   : null;
-tabEnabled = !!linkedClip?.tab;
-select(initialSong, linkedClip && !tabEnabled ? initialClip : 'full', false);
+tabEnabled = hasTab(linkedClip);
+const linkedPart = params.get('part');
+if (Object.hasOwn(SONGS[initialSong].tabParts || {}, linkedPart))
+  partChoices.set(initialSong, linkedPart);
+if (params.get('stack') === '1') stackedSongs.add(initialSong);
+const compareLink = params.get('view') === 'compare' && Object.keys(SONGS[initialSong].methods).length > 1;
+select(initialSong, linkedClip && !tabEnabled ? initialClip : 'full', false, compareLink ? '' : undefined);
 if (tabEnabled) seek(linkedClip.start);

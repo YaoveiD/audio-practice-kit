@@ -79,8 +79,16 @@ function notice(str, ms = 2500) {
   $('status').hidden = !str;
   if (ms) toastTimer = setTimeout(() => ($('status').hidden = true), ms);
 }
+let clockFrame = 0;
+function frameClock() {
+  clockFrame = 0;
+  if (!engine?.playing || document.hidden) return;
+  tick();
+  if (engine?.playing && !clockFrame) clockFrame = requestAnimationFrame(frameClock);
+}
 function updatePlay() {
   const playing = !!engine?.playing;
+  if (playing && !clockFrame) clockFrame = requestAnimationFrame(frameClock);
   document.body.classList.toggle('running', playing);
   const icon = loading && wantsPlay ? 'busy' : playing ? 'pause' : 'play';
   if ($('toggle').dataset.state !== icon) {
@@ -97,10 +105,11 @@ function updateClock(value, force = false) {
   if (scrubbing && !force) return;
   const t = Math.max(0, Math.min(duration(), value));
   const ratio = Math.round((t / duration()) * 10000);
+  // The tab can advance on a finer time grid than the seek slider.
+  if (!$('lesson').hidden) followTab(t);
   if (!force && lastPlayhead === ratio) return;
   lastPlayhead = ratio;
   if (isFull()) drawPosition(t);
-  if (!$('lesson').hidden) followTab(t);
   $('seek').value = ratio;
   paint($('seek'));
   // Match the ruler and cue points at every playback speed.
@@ -113,6 +122,10 @@ function updateControls() {
   $('rateText').textContent = $('speed').value + '%';
   $('amountText').textContent = $('amount').value + '%';
   $('amount').disabled = mode !== 'back';
+  const tip = mode === 'mix' ? 'Original bypasses separation. Choose Backing or Removed part to compare.'
+    : mode === 'back' && +$('amount').value === 0 ? 'Raise Guitar removal to hear the difference.'
+    : 'Switch tools with the number keys. The playhead and loop stay in place.';
+  if ($('compareTip').textContent !== tip) $('compareTip').textContent = tip;
   $('pitch').textContent =
     song().keyNames?.[pitch()] ??
     (pitch() === 0 ? 'Original' : (pitch() > 0 ? '+' : '') + pitch() + ' st');
@@ -223,7 +236,7 @@ function drawSong() {
   methods = passage().methods;
   const options = Object.keys(methods);
   method = (options.includes(chosen) ? chosen : passage().preferred) || options[0] || '';
-  if (!hasStems()) mode = 'back';
+  if (!hasStems() || (mode === 'mix' && !detailed() && options.length > 1)) mode = 'back';
   $('method').replaceChildren();
   for (const [i, key] of options.entries()) {
     const b = document.createElement('button');
@@ -240,7 +253,9 @@ function drawSong() {
   }
   $('method').hidden = options.length < 2;
   $('modes').hidden = $('amountRow').hidden = !hasStems();
-  $('mixHeading').textContent = options.length > 1 ? 'Compare guitar removal' : 'Guitar mix';
+  $('mixHeading').textContent = options.length > 1 ? 'Separation' : 'Guitar mix';
+  $('compareTip').hidden = options.length < 2;
+
   $('hint').textContent =
     passage().hint ||
     'Set the speed and key you want to play in. Export WAV uses those settings and leaves out the metronome.';
@@ -325,7 +340,7 @@ function description() {
   const grid = passage().grid?.slice() ?? [];
   if (!grid.length) for (let t = passage().origin || 0; t < len; t += 60 / s.bpm) grid.push(t);
   return {
-    key: current + '-' + part,
+    key: passage().audioKey || current + '-' + part,
     bpm: s.bpm,
     duration: len,
     grid,
@@ -463,6 +478,11 @@ function select(id, key, autoplay, nextSet, preserve = false) {
   drawSong();
   if (autoplay) play();
 }
+function playSong(id) {
+  const comparing = isFull() && !detailed() && Object.keys(methods).length > 1;
+  const canCompare = Object.keys(SONGS[id].methods).length > 1;
+  select(id, 'full', true, comparing && canCompare ? '' : undefined);
+}
 function choose(id) {
   $('search').value = '';
   $('search').blur();
@@ -473,7 +493,7 @@ function choose(id) {
   } else {
     historyIds.push(current);
     shuffled = [];
-    select(id, 'full', true);
+    playSong(id);
   }
   if (innerWidth <= 1100) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -507,7 +527,7 @@ function advance(dir, auto = false) {
   if (dir > 0) historyIds.push(current);
   $('search').value = '';
   showQueue(false);
-  select(next, 'full', true);
+  playSong(next);
 }
 function seek(t) {
   position = Math.max(0, Math.min(t, duration() - 0.002));
@@ -598,7 +618,11 @@ function tick() {
     if (!repeat && t >= duration() - 0.001) advance(1, true);
   }
 }
-setInterval(tick, 45);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updatePlay();
+});
+// Keep auto-advance working when a browser suspends animation frames.
+setInterval(() => { if (document.hidden) tick(); }, 200);
 $('prev').onclick = () => advance(-1);
 $('toggle').onclick = toggle;
 $('next').onclick = () => advance(1);
@@ -869,9 +893,9 @@ async function saveWav() {
       ? 'Backing'
       : cfg.mode === 'mix'
       ? 'Original'
-      : cfg.label +
-        ' ' +
-        (cfg.mode === 'cut' ? 'Guitar' : 'Backing ' + Math.round(-100 * cfg.part) + '%');
+      : cfg.label + (cfg.mode === 'cut'
+        ? ' - Removed part'
+        : ' - Backing ' + Math.round(-100 * cfg.part) + '%');
     const link = document.createElement('a');
     link.download =
       [
