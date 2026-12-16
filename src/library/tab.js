@@ -1,4 +1,4 @@
-// A tab is a repeating phrase of eighth-note slots. Null holds the previous note.
+// A tab repeats in eighth or sixteenth notes. Null holds the previous note.
 const guitarStrings = ['e', 'B', 'G', 'D', 'A', 'E'];
 const openPitches = [64, 59, 55, 50, 45, 40];
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
@@ -22,7 +22,7 @@ function drawLesson() {
   $('lesson').hidden = !tab;
   $('modes').querySelector('[data-mode=cut]').textContent = tab ? 'Guitar' : 'Removed part';
   if (!tab) return;
-  $('mixHeading').textContent = methods[method] + ' · Lead guitar';
+  $('mixHeading').textContent = methods[method] + ' · Guitar';
   const loops = $('tabLoops');
   loops.replaceChildren();
   function range(label, first, count) {
@@ -33,9 +33,10 @@ function drawLesson() {
   }
   range('All ' + bars + ' bars', 0, 0);
   range('Riff', 0, tab.length);
+  loops.lastChild.hidden = bars === tab.length;
   tab.forEach((_, i) => range('Bar ' + (i + 1), i, 1));
 
-  const frets = tab.flat().filter(Boolean).map(([, fret]) => fret);
+  const frets = tab.flat().filter(Array.isArray).map(([, fret]) => fret);
   let shift = pitch();
   if (Math.max(...frets) + shift > 24) shift -= 12;
   if (Math.min(...frets) + shift < 0) shift += 12;
@@ -51,6 +52,8 @@ function drawLesson() {
     neck.append(col);
   }
   const staff = $('notation');
+  $('tabBars').textContent = '';
+  const counts = tab[0].length === 16 ? ['', 'e', '&', 'a'] : ['', '&'];
   staff.replaceChildren();
   tab.forEach((bar, b) => {
     const row = document.createElement('div');
@@ -58,11 +61,15 @@ function drawLesson() {
     row.innerHTML = `<div class="stringLabels">${labels}</div>`;
     bar.forEach((note, i) => {
       const cell = document.createElement('button');
-      cell.className = 'tabSlot';
-      cell.textContent = i % 2 ? '&' : 1 + i / 2;
-      cell.onclick = () => seek((phraseBar(engine?.position ?? position) + b + i / 8) * barTime());
+      cell.className = i % counts.length ? 'tabSlot' : 'tabSlot beat';
+      const beat = 1 + i / counts.length;
+      cell.textContent = counts[i % counts.length] || beat;
+      cell.onclick = () => seek((phraseBar(engine?.position ?? position) + b + i / bar.length) * barTime());
       cell.title = 'Hold';
-      if (note) {
+      if (note === 'rest') {
+        cell.dataset.finger = 'rest';
+        cell.title = 'Rest';
+      } else if (note) {
         const [string, base] = note, fret = base + shift, midi = openPitches[string - 1] + fret;
         const name = noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
         const id = `finger-${string}-${fret}`;
@@ -80,25 +87,32 @@ function drawLesson() {
           neck.children[fret - low + 1].append(dot);
         }
       }
-      cell.setAttribute('aria-label', `Bar ${b + 1}, beat ${1 + i / 2}: ${cell.title}`);
+      cell.setAttribute('aria-label', `Bar ${b + 1}, beat ${beat}: ${cell.title}`);
       row.append(cell);
     });
     staff.append(row);
   });
 }
 function followTab(t) {
-  const first = phraseBar(t), size = passage().tab.length;
-  const step = Math.min(size * 8 - 1, Math.floor((t / barTime() - first) * 8 + 1e-6));
-  const row = $('notation').children[Math.floor(step / 8)];
-  const cell = row.children[1 + step % 8];
-  const label = `Pass ${first / size + 1} of ${passage().bars / size}`;
-  if ($('tabBars').textContent !== label) $('tabBars').textContent = label;
+  const first = phraseBar(t), size = passage().tab.length, slots = passage().tab[0].length;
+  const step = Math.min(size * slots - 1, Math.floor((t / barTime() - first) * slots + 1e-6));
+  const bar = Math.floor(step / slots);
+  const row = $('notation').children[bar];
+  const cell = row.children[1 + step % slots];
   if (cell.matches('[aria-current=true]')) return;
+  const page = bar - bar % 2;
+  const label = size > 2
+    ? `Bars ${first + page + 1}–${first + Math.min(page + 2, size)} of ${passage().bars}`
+    : `Pass ${first / size + 1} of ${passage().bars / size}`;
+  if ($('tabBars').textContent !== label) {
+    $('tabBars').textContent = label;
+    [...$('notation').children].forEach((el, i) => { el.hidden = i < page || i >= page + 2; });
+  }
   $('lesson').querySelectorAll('[aria-current=true]').forEach((el) => el.removeAttribute('aria-current'));
   cell.setAttribute('aria-current', 'true');
   let note = cell;
   while (!note.dataset.finger) note = note.previousElementSibling;
-  $(note.dataset.finger).setAttribute('aria-current', 'true');
+  if (note.dataset.finger !== 'rest') $(note.dataset.finger).setAttribute('aria-current', 'true');
   $('playingNote').textContent = note.title;
 }
 function updateTabLoop() {

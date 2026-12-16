@@ -1362,6 +1362,7 @@ main:has(#lesson:not([hidden])) #amountRow {
   letter-spacing: 0;
 }
 #tabBars { margin-left: 8px; }
+#tabLoops { flex-wrap: wrap; }
 #tabLoops::before { content: 'Loop'; color: #aaaeb7; font-size: 13px; margin-right: 5px; }
 #lessonPanels {
   display: grid;
@@ -1373,8 +1374,10 @@ main:has(#lesson:not([hidden])) #amountRow {
   display: flex;
   min-width: 0;
 }
-#notation, .tabBar { flex: 1; }
-#notation { gap: 8px; align-items: end; }
+#notation { gap: 8px; flex-wrap: wrap; }
+.tabBar { flex: 1 1 270px; }
+.tabBar:has(:nth-child(17)) { flex-basis: 100%; }
+#neck { align-self: center; }
 #frets { margin-top: 8px; }
 .stringLabels, .tabSlot, .fret {
   display: grid;
@@ -1400,7 +1403,7 @@ main:has(#lesson:not([hidden])) #amountRow {
   background: linear-gradient(#60636d 1px, transparent 1px) 0 calc(var(--string) / 2) / 100% var(--string);
   z-index: -1;
 }
-.tabSlot:nth-child(even) { border-left: 1px solid #ffffff0d; }
+.tabSlot.beat { border-left: 1px solid #ffffff0d; }
 .fret::before { border-right: 2px solid #57585e; }
 .tabSlot b, .fret b {
   background: #16171a;
@@ -1428,9 +1431,8 @@ main:has(#lesson:not([hidden])) #amountRow {
 }
 @container (max-width: 545px) {
   #lesson { padding: 12px 8px; --string: 20px; }
-  #notation { flex-direction: column; align-items: stretch; }
+  .tabSlot b { font-size: 13px; padding-inline: 1px; }
   #tabLoops button { padding: 7px 9px; font-size: 12px; }
-  #tabLoops { flex-wrap: wrap; }
   #tabLoops::before { margin: 0; }
   #lessonPanels { gap: 14px; }
   main:has(#lesson:not([hidden])) #amountRow:has(:disabled) { display: none; }

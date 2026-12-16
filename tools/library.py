@@ -265,13 +265,15 @@ def build(manifest, out):
             data = bundle(root, clip, name + '-' + cid, audio)
             if 'tab' in clip:
                 tab = clip['tab']
-                if not tab or not data.get('bars') or data['bars'] % len(tab) or any(
-                        len(bar) != 8 or not bar[0] for bar in tab):
-                    raise ValueError('Use repeating 4/4 bars with eight slots, starting with a note')
+                if (not tab or not data.get('bars') or data['bars'] % len(tab)
+                        or len(tab[0]) not in (8, 16)
+                        or any(len(bar) != len(tab[0]) or not isinstance(bar[0], list) for bar in tab)):
+                    raise ValueError('Use 8 or 16 slots per 4/4 bar, starting with a note')
                 for bar in tab:
                     for note in bar:
-                        if note is not None and not (len(note) == 2 and note[0] in range(1, 7)
-                                                     and note[1] in range(25)):
+                        if note is None or note == 'rest':
+                            continue
+                        if not (len(note) == 2 and note[0] in range(1, 7) and note[1] in range(25)):
                             raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
                 data['tab'] = tab
             if not 0 <= data['start'] <= meta['duration'] - data['duration'] + 1 / RATE:

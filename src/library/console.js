@@ -358,6 +358,7 @@ async function renderTracks(cfg) {
   }
   return output;
 }
-const initialClip = new URLSearchParams(location.search).get('clip');
-if (initialClip && Object.hasOwn(song().clips, initialClip)) select(current, initialClip, false);
-else drawSong();
+const params = new URLSearchParams(location.search);
+const initialSong = ids.includes(params.get('song')) ? params.get('song') : current;
+const initialClip = params.get('clip');
+select(initialSong, Object.hasOwn(SONGS[initialSong].clips, initialClip) ? initialClip : 'full', false);
