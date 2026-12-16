@@ -485,7 +485,8 @@ input[type='range']:hover:not(:disabled) {
   font-size: 14px;
 }
 .stepper,
-#metro {
+#metro,
+#showTab {
   border: 1px solid #ffffff23;
   border-radius: 20px;
   height: 38px;
@@ -503,7 +504,8 @@ input[type='range']:hover:not(:disabled) {
   font-weight: 550;
   white-space: nowrap;
 }
-#metro {
+#metro,
+#showTab {
   padding: 0 13px;
   gap: 9px;
   font-variant-numeric: tabular-nums;
@@ -511,14 +513,14 @@ input[type='range']:hover:not(:disabled) {
 #metro svg {
   width: 18px;
 }
-#metro i {
+:is(#metro, #showTab) i {
   width: 22px;
   height: 13px;
   border-radius: 12px;
   background: #717174;
   padding: 2px;
 }
-#metro i:before {
+:is(#metro, #showTab) i:before {
   content: '';
   display: block;
   width: 9px;
@@ -526,10 +528,10 @@ input[type='range']:hover:not(:disabled) {
   border-radius: 100%;
   background: #fff;
 }
-#metro[aria-pressed='true'] i {
+:is(#metro, #showTab)[aria-pressed='true'] i {
   background: var(--red);
 }
-#metro[aria-pressed='true'] i:before {
+:is(#metro, #showTab)[aria-pressed='true'] i:before {
   transform: translateX(9px);
 }
 .note {
@@ -954,6 +956,7 @@ select:focus-visible {
   gap: 12px;
 }
 #metro,
+#showTab,
 .stepper,
 #ab {
   height: 34px;
@@ -967,6 +970,7 @@ select:focus-visible {
   justify-content: space-between;
 }
 #metro[aria-pressed='true'],
+#showTab[aria-pressed='true'],
 #ab[aria-pressed='true'] {
   background: #ff25411a;
   border-color: #ff415965;
@@ -975,6 +979,12 @@ select:focus-visible {
 .stepper button {
   height: 31px;
   border-radius: 6px;
+}
+#showTab {
+  width: auto;
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
 }
 #ab {
   font-size: 13px;
@@ -1343,7 +1353,14 @@ main:has(#lesson:not([hidden])) #amountRow {
   min-width: min(280px, 100%);
   margin: 0;
 }
+#console:has(#lesson:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+#console:has(#lesson:not([hidden])) #sections { padding-top: 4px; }
+#console:has(#lesson:not([hidden])) #timeline { order: 1; }
 #lesson {
+  margin-block: 14px;
   --gold: #ffb47c;
   --string: 22px;
   padding: 18px;
@@ -1649,6 +1666,11 @@ footer {
   }
   .speed button {
     height: 24px;
+  }
+  #showTab {
+    height: 30px;
+    padding-inline: 9px;
+    font-size: 12px;
   }
   #metro {
     min-width: 132px;

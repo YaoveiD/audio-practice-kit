@@ -99,8 +99,8 @@ function updateClock(value, force = false) {
   const ratio = Math.round((t / duration()) * 10000);
   if (!force && lastPlayhead === ratio) return;
   lastPlayhead = ratio;
-  if (detailed()) drawPosition(t);
-  if (passage().tab) followTab(t);
+  if (isFull()) drawPosition(t);
+  if (!$('lesson').hidden) followTab(t);
   $('seek').value = ratio;
   paint($('seek'));
   // Match the ruler and cue points at every playback speed.
@@ -130,7 +130,7 @@ function updateControls() {
   $('clock').title = 'Source time · ' + roundedTime(duration() / rate) + ' at current speed';
   $('ab').hidden = !isFull();
   if (detailed()) drawLoop();
-  if (passage().tab) updateTabLoop();
+  if (!$('lesson').hidden) updateTabLoop();
   $('ab').textContent = markA === null ? 'A–B' : markB === null ? 'A…' : 'A–B';
   press($('ab'), selection());
   $('ab').title =
@@ -245,7 +245,7 @@ function drawSong() {
     passage().hint ||
     'Set the speed and key you want to play in. Export WAV uses those settings and leaves out the metronome.';
   displaySession();
-  drawLesson();
+  setupTab();
   drawQueue();
   updateControls();
   updatePlay();
@@ -452,7 +452,6 @@ function select(id, key, autoplay, nextSet, preserve = false) {
   current = id;
   part = key;
   setId = nextSet ?? (isFull() ? Object.keys(song().sets || {})[0] || '' : '');
-  if (passage().tab) mode = 'cut';
   repeat = !isFull();
   markA = markB = null;
   if (preserve) {
@@ -512,8 +511,9 @@ function advance(dir, auto = false) {
 }
 function seek(t) {
   position = Math.max(0, Math.min(t, duration() - 0.002));
-  if (passage().tab && selection() && (position < markA || position >= markB)) {
+  if (!$('lesson').hidden && selection() && (position < markA || position >= markB)) {
     markA = markB = null;
+    repeat = false;
     applyTime();
     updateControls();
   }
@@ -528,7 +528,7 @@ function setRate(value) {
 }
 function transpose(value) {
   pitchBySong[current] = Math.max(-12, Math.min(12, value));
-  if (passage().tab) drawLesson();
+  if (!$('lesson').hidden) drawLesson();
   applyTime();
   updateControls();
 }
@@ -559,7 +559,7 @@ function showQueue(open) {
   if (innerWidth <= 1100) window.scrollTo(0, 0);
 }
 function rangeMark(action) {
-  if (!isFull() && !(passage().tab && action === 'clear')) return;
+  if (!isFull()) return;
   const pos = engine?.loaded ? engine.position : position;
   if (action === 'clear' || (action === 'cycle' && selection())) {
     markA = markB = null;
@@ -638,7 +638,6 @@ $('metro').onclick = () => {
 };
 $('loop').onclick = () => {
   repeat = !repeat;
-  if (passage().tab) markA = markB = null;
   applyTime();
   updateControls();
 };

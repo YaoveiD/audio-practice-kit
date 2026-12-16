@@ -4,6 +4,8 @@ Soundcheck is an offline practice player for musicians. Slow down a passage with
 
 The repository includes the player, mixing tools, and an example session. Bring your own audio.
 
+![Soundcheck looping an eight-bar chorus at 75% speed, with synchronized guitar tab and fretboard above the four-track mixer](docs/soundcheck.png)
+
 ## Build a multitrack library
 
 Open the offline mixer in Chrome. Choose **Songs** or press **/** to open the collapsible library. Search by song or artist and choose a recording. The menu next to the song title switches between track sets, the earlier mix and comparison clips. The single-session mixer remains available at [index.html](index.html).

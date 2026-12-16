@@ -3,38 +3,47 @@ const guitarStrings = ['e', 'B', 'G', 'D', 'A', 'E'];
 const openPitches = [64, 59, 55, 50, 45, 40];
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const barTime = () => 240 / song().bpm;
-function phraseBar(t) {
-  const { bars, tab } = passage();
-  const bar = Math.min(bars - 1, Math.floor(t / barTime() + 1e-7));
-  return bar - (bar % tab.length);
+let tabEnabled = false, tabClips = [], lesson, firstBar;
+function setupTab() {
+  tabClips = isFull()
+    ? Object.values(song().clips).filter((c) => c.tab).sort((a, b) => a.start - b.start)
+    : [];
+  lesson = null;
+  $('showTab').hidden = !tabClips.length;
+  $('lesson').hidden = !tabEnabled || !tabClips.length;
+  press($('showTab'), !$('lesson').hidden);
+  if (!$('lesson').hidden) followTab(engine?.position ?? position);
 }
-function practiceLoop(first, count) {
-  const start = (phraseBar(engine?.position ?? position) + first) * barTime();
-  markA = count ? start : null;
-  markB = count ? Math.min(duration(), start + count * barTime()) : null;
-  repeat = true;
-  applyTime();
-  seek(markA ?? 0);
-  updateControls();
-}
+$('showTab').onclick = () => {
+  tabEnabled = !tabEnabled;
+  setupTab();
+};
 function drawLesson() {
-  const { tab, bars } = passage();
-  $('lesson').hidden = !tab;
-  $('modes').querySelector('[data-mode=cut]').textContent = tab ? 'Guitar' : 'Removed part';
-  if (!tab) return;
-  $('mixHeading').textContent = methods[method] + ' · Guitar';
+  const { tab, bars, start } = lesson;
   const loops = $('tabLoops');
   loops.replaceChildren();
   function range(label, first, count) {
     const button = document.createElement('button');
     button.textContent = label;
-    button.onclick = () => practiceLoop(first, count);
+    const a = start + first * barTime();
+    const b = Math.min(start + lesson.duration, start + (first + count) * barTime());
+    button.dataset.start = a;
+    button.dataset.end = b;
+    button.onclick = () => {
+      if (button.getAttribute('aria-pressed') === 'true') return rangeMark('clear');
+      markA = a;
+      markB = b;
+      repeat = true;
+      applyTime();
+      seek(a);
+      updateControls();
+    };
     loops.append(button);
   }
-  range('All ' + bars + ' bars', 0, 0);
-  range('Riff', 0, tab.length);
-  loops.lastChild.hidden = bars === tab.length;
-  tab.forEach((_, i) => range('Bar ' + (i + 1), i, 1));
+  range('All ' + bars + ' bars', 0, bars);
+  if (tab.length < bars) range('Riff', firstBar, tab.length);
+  tab.forEach((_, i) => range('Bar ' + (firstBar + i + 1), firstBar + i, 1));
+  updateTabLoop();
 
   const frets = tab.flat().filter(Array.isArray).map(([, fret]) => fret);
   let shift = pitch();
@@ -64,7 +73,7 @@ function drawLesson() {
       cell.className = i % counts.length ? 'tabSlot' : 'tabSlot beat';
       const beat = 1 + i / counts.length;
       cell.textContent = counts[i % counts.length] || beat;
-      cell.onclick = () => seek((phraseBar(engine?.position ?? position) + b + i / bar.length) * barTime());
+      cell.onclick = () => seek(start + (firstBar + b + i / bar.length) * barTime());
       cell.title = 'Hold';
       if (note === 'rest') {
         cell.dataset.finger = 'rest';
@@ -87,28 +96,43 @@ function drawLesson() {
           neck.children[fret - low + 1].append(dot);
         }
       }
-      cell.setAttribute('aria-label', `Bar ${b + 1}, beat ${beat}: ${cell.title}`);
+      cell.setAttribute('aria-label', `Bar ${firstBar + b + 1}, beat ${beat}: ${cell.title}`);
       row.append(cell);
     });
     staff.append(row);
   });
 }
 function followTab(t) {
-  const first = phraseBar(t), size = passage().tab.length, slots = passage().tab[0].length;
-  const step = Math.min(size * slots - 1, Math.floor((t / barTime() - first) * slots + 1e-6));
+  const clip = tabClips.find((c) => t + 1e-7 < c.start + c.duration) ?? tabClips.at(-1);
+  const { tab, start, bars } = clip;
+  const size = tab.length, slots = tab[0].length;
+  const playing = t >= start - 0.001 && t < start + clip.duration;
+  const offset = playing ? Math.max(0, t - start) / barTime() : 0;
+  const slot = Math.min(bars * slots - 1, Math.floor(offset * slots + 1e-6));
+  const first = Math.floor(slot / (size * slots)) * size;
+  if (lesson !== clip || firstBar !== first) {
+    lesson = clip;
+    firstBar = first;
+    drawLesson();
+  }
+  const step = slot - first * slots;
   const bar = Math.floor(step / slots);
   const row = $('notation').children[bar];
   const cell = row.children[1 + step % slots];
-  if (cell.matches('[aria-current=true]')) return;
+  if (playing && cell.matches('[aria-current=true]')) return;
   const page = bar - bar % 2;
   const label = size > 2
-    ? `Bars ${first + page + 1}–${first + Math.min(page + 2, size)} of ${passage().bars}`
-    : `Pass ${first / size + 1} of ${passage().bars / size}`;
+    ? `Bars ${first + page + 1}–${first + Math.min(page + 2, size)} of ${bars}`
+    : `Pass ${first / size + 1} of ${bars / size}`;
   if ($('tabBars').textContent !== label) {
     $('tabBars').textContent = label;
     [...$('notation').children].forEach((el, i) => { el.hidden = i < page || i >= page + 2; });
   }
   $('lesson').querySelectorAll('[aria-current=true]').forEach((el) => el.removeAttribute('aria-current'));
+  if (!playing) {
+    $('playingNote').textContent = 'Tab starts at ' + roundedTime(start);
+    return;
+  }
   cell.setAttribute('aria-current', 'true');
   let note = cell;
   while (!note.dataset.finger) note = note.previousElementSibling;
@@ -116,10 +140,6 @@ function followTab(t) {
   $('playingNote').textContent = note.title;
 }
 function updateTabLoop() {
-  let active = repeat ? 0 : -1;
-  if (selection()) {
-    const bar = Math.round(markA / barTime()) % passage().tab.length;
-    active = markB - markA > barTime() * 1.5 ? 1 : 2 + bar;
-  }
-  [...$('tabLoops').children].forEach((button, i) => press(button, i === active));
+  for (const b of $('tabLoops').children)
+    press(b, repeat && markA === +b.dataset.start && markB === +b.dataset.end);
 }

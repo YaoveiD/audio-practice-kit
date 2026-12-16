@@ -138,7 +138,7 @@ function bindTimeline(el) {
   };
 }
 function paintWaves() {
-  if (!detailed() || $('console').hidden) return;
+  if (!detailed()) return;
   const width = $('ruler').clientWidth;
   if (!width) return;
   const count = width > 610 ? 8 : width > 370 ? 6 : width > 210 ? 4 : 2;
@@ -230,8 +230,12 @@ function drawFaders() {
     $('lanes').append(row);
   }
   bindTimeline($('ruler'));
+  refreshFaders();
+  requestAnimationFrame(paintWaves);
+}
+function drawSections() {
   $('sections').replaceChildren();
-  for (const section of song().sections || []) {
+  for (const section of isFull() ? song().sections : []) {
     const b = document.createElement('button');
     b.textContent = section.label;
     b.dataset.start = section.start;
@@ -248,8 +252,6 @@ function drawFaders() {
     $('sections').append(b);
   }
   $('sections').hidden = !$('sections').children.length;
-  refreshFaders();
-  requestAnimationFrame(paintWaves);
 }
 function displaySession() {
   const s = song(),
@@ -257,18 +259,14 @@ function displaySession() {
   list.replaceChildren();
   $('songCount').textContent = ids.length;
   for (const [id, src] of Object.entries(s.sets || {})) list.add(new Option(src.label, 'set:' + id));
-  const classic = Object.values(s.methods);
-  list.add(
-    new Option(
-      Object.keys(s.sets || {}).length ? 'Previous · ' + (classic[0] || 'Mix') : 'Full song',
-      'base'
-    )
-  );
+  const base = Object.keys(s.methods).length ? 'Guitar mix' : 'Original mix';
+  list.add(new Option(list.length ? base : 'Full song', 'base'));
   for (const [id, clip] of Object.entries(s.clips))
-    list.add(new Option((clip.tab ? 'Learn · ' : 'Compare · ') + clip.title, 'clip:' + id));
+    if (!clip.tab) list.add(new Option('Compare · ' + clip.title, 'clip:' + id));
   list.value = detailed() ? 'set:' + setId : isFull() ? 'base' : 'clip:' + part;
   list.hidden = list.options.length < 2;
-  $('console').hidden = !detailed();
+  $('mixTop').hidden = $('timeline').hidden = !detailed();
+  drawSections();
   $('classic').hidden = detailed() || !hasStems();
   $('save').disabled = exporting;
   if (detailed()) {
@@ -361,4 +359,9 @@ async function renderTracks(cfg) {
 const params = new URLSearchParams(location.search);
 const initialSong = ids.includes(params.get('song')) ? params.get('song') : current;
 const initialClip = params.get('clip');
-select(initialSong, Object.hasOwn(SONGS[initialSong].clips, initialClip) ? initialClip : 'full', false);
+const linkedClip = initialClip && Object.hasOwn(SONGS[initialSong].clips, initialClip)
+  ? SONGS[initialSong].clips[initialClip]
+  : null;
+tabEnabled = !!linkedClip?.tab;
+select(initialSong, linkedClip && !tabEnabled ? initialClip : 'full', false);
+if (tabEnabled) seek(linkedClip.start);

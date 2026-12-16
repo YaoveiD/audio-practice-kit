@@ -88,6 +88,7 @@
               <option value="100"></option>
             </datalist>
             <button id="rateText" title="Choose a speed preset">100%</button>
+            <button id="showTab" aria-pressed="false" aria-controls="lesson" hidden>Show tab<i></i></button>
           </div>
           <div class="pitch">
             <label for="pitch">Key</label>
@@ -102,8 +103,8 @@
           </button>
           <button id="ab" aria-label="Set loop range" aria-pressed="false">A–B</button>
         </section>
-        <section id="console" aria-label="Multitrack mixer">
-          <div class="mixTop">
+        <section id="console" aria-label="Mixer and practice">
+          <div class="mixTop" id="mixTop">
             <h2>Tracks <span id="trackCount"></span></h2>
             <div id="mixPresets" class="segments" role="group" aria-label="Mixer presets">
               <button data-preset="back">No guitars</button
@@ -138,34 +139,34 @@
               <div id="cursor" hidden><span></span></div>
             </div>
           </div>
-          <div id="sections" aria-label="Go to section"></div>
-        </section>
-        <section id="classic" hidden>
-          <h2 id="mixHeading">Guitar mix</h2>
-          <div id="method" role="group" aria-label="Separation method"></div>
-          <div id="modes" class="segments" role="group" aria-label="Listening mode">
-            <button data-mode="back">Backing</button><button data-mode="cut">Removed part</button
-            ><button data-mode="mix">Original</button>
-          </div>
-          <div class="control" id="amountRow">
-            <label for="amount">Guitar removal</label
-            ><input type="range" id="amount" min="0" max="100" value="100" /><output id="amountText"
-              >100%</output
-            >
-          </div>
-        </section>
-        <section id="lesson" aria-label="Guitar practice" hidden>
-          <div class="line">
-            <h2>Guitar tab <span id="tabBars"></span></h2>
-            <div id="tabLoops" class="segments" role="group" aria-label="Loop practice range"></div>
-          </div>
-          <div id="lessonPanels">
-            <div id="notation" aria-label="Guitar tablature"></div>
-            <div id="neck">
-              <div class="line"><span>Standard tuning</span><strong id="playingNote"></strong></div>
-              <div id="frets" aria-hidden="true"></div>
+          <section id="classic" hidden>
+            <h2 id="mixHeading">Guitar mix</h2>
+            <div id="method" role="group" aria-label="Separation method"></div>
+            <div id="modes" class="segments" role="group" aria-label="Listening mode">
+              <button data-mode="back">Backing</button><button data-mode="cut">Removed part</button
+              ><button data-mode="mix">Original</button>
             </div>
-          </div>
+            <div class="control" id="amountRow">
+              <label for="amount">Guitar removal</label
+              ><input type="range" id="amount" min="0" max="100" value="100" /><output id="amountText"
+                >100%</output
+              >
+            </div>
+          </section>
+          <div id="sections" aria-label="Go to section"></div>
+          <section id="lesson" aria-label="Guitar practice" hidden>
+            <div class="line">
+              <h2>Guitar tab <span id="tabBars"></span></h2>
+              <div id="tabLoops" class="segments" role="group" aria-label="Loop practice range"></div>
+            </div>
+            <div id="lessonPanels">
+              <div id="notation" aria-label="Guitar tablature"></div>
+              <div id="neck">
+                <div class="line"><span>Standard tuning</span><strong id="playingNote"></strong></div>
+                <div id="frets" aria-hidden="true"></div>
+              </div>
+            </div>
+          </section>
         </section>
         <div class="note">
           <span data-icon="ear"></span>
