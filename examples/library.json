@@ -33,6 +33,17 @@
       ],
       "clips": [
         {
+          "id": "strum",
+          "title": "Chorus rhythm",
+          "startBeat": 64,
+          "bars": 4,
+          "tabPitch": 1,
+          "tab": [
+            [[[5, 3], [4, 5]], null, "mute", [4, 5], "rest", [3, 5], null, "mute"],
+            ["rest", [5, 5], [4, 7], null, [[5, 5], [4, 7]], "mute", [4, 7], null]
+          ]
+        },
+        {
           "id": "chorus",
           "title": "Chorus",
           "bars": 4,

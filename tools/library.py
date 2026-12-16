@@ -221,6 +221,58 @@ def track_sets(root, spec, directory, length):
     return result
 
 
+def tab_metadata(clip, song):
+    """Validate a guitar exercise. A beat-indexed tab uses the full song's audio and clock."""
+    tab, bars = clip['tab'], clip.get('bars')
+    if (not isinstance(tab, list) or not tab or type(bars) is not int or bars <= 0
+            or bars % len(tab) or not isinstance(tab[0], list) or len(tab[0]) not in (8, 16)):
+        raise ValueError('Use a whole number of repeats of 8 or 16 slots per 4/4 bar')
+    reference = clip.get('tabPitch', 0)
+    if type(reference) is not int or abs(reference) > 12:
+        raise ValueError('tabPitch must be a whole number of semitones from -12 to +12')
+    for bar in tab:
+        if not isinstance(bar, list) or len(bar) != len(tab[0]) or bar[0] is None:
+            raise ValueError('Use matching bars, starting with a note, chord, mute or rest')
+        for slot in bar:
+            if slot is None or slot in ('rest', 'mute'):
+                continue
+            if not isinstance(slot, list) or not slot:
+                raise ValueError('Invalid tab slot')
+            notes = slot if isinstance(slot[0], list) else [slot]
+            strings = set()
+            for note in notes:
+                if (not isinstance(note, list) or len(note) != 2
+                        or any(type(n) is not int for n in note)
+                        or note[0] not in range(1, 7) or note[1] not in range(25)):
+                    raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
+                if note[0] in strings:
+                    raise ValueError('Use each string at most once in a chord')
+                strings.add(note[0])
+    data = dict(tab=tab, tabPitch=reference)
+    if 'startBeat' not in clip:
+        if 'mix' not in clip:
+            raise ValueError('Provide startBeat to follow the full song without a clip file')
+        return data
+
+    first = clip['startBeat']
+    if type(first) is not int or first < 0:
+        raise ValueError('Use a nonnegative integer for startBeat')
+    last = first + bars * 4
+    if 'grid' in song:
+        if last >= len(song['grid']):
+            raise ValueError('The beat grid must cover the end of the tab')
+        beats = song['grid'][first:last + 1]
+    else:
+        step = 60 / song['bpm']
+        origin = song.get('origin', 0)
+        if origin + last * step > song['duration'] + 1 / RATE:
+            raise ValueError('Tab extends past the end of the song')
+        beats = [origin + i * step for i in range(first, last + 1)]
+    data.update(title=clip['title'], bars=bars, start=beats[0], tabBeats=beats,
+                duration=beats[-1] - beats[0])
+    return data
+
+
 def build(manifest, out):
     root = manifest.parent
     songs = json.loads(manifest.read_text(encoding='utf-8'))['songs']
@@ -262,20 +314,12 @@ def build(manifest, out):
             cid = identifier(clip['id'])
             if cid == 'full' or cid in meta['clips'] or not clip.get('title'):
                 raise ValueError('Provide a unique section id and title')
-            data = bundle(root, clip, name + '-' + cid, audio)
             if 'tab' in clip:
-                tab = clip['tab']
-                if (not tab or not data.get('bars') or data['bars'] % len(tab)
-                        or len(tab[0]) not in (8, 16)
-                        or any(len(bar) != len(tab[0]) or not isinstance(bar[0], list) for bar in tab)):
-                    raise ValueError('Use 8 or 16 slots per 4/4 bar, starting with a note')
-                for bar in tab:
-                    for note in bar:
-                        if note is None or note == 'rest':
-                            continue
-                        if not (len(note) == 2 and note[0] in range(1, 7) and note[1] in range(25)):
-                            raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
-                data['tab'] = tab
+                data = tab_metadata(clip, meta)
+                if 'startBeat' not in clip:
+                    data.update(bundle(root, clip, name + '-' + cid, audio))
+            else:
+                data = bundle(root, clip, name + '-' + cid, audio)
             if not 0 <= data['start'] <= meta['duration'] - data['duration'] + 1 / RATE:
                 raise ValueError('Section must fit within the song')
             meta['clips'][cid] = data

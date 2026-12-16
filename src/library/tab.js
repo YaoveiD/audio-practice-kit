@@ -2,18 +2,71 @@
 const guitarStrings = ['e', 'B', 'G', 'D', 'A', 'E'];
 const openPitches = [64, 59, 55, 50, 45, 40];
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const barTime = () => 240 / song().bpm;
+// Use the metronome's measured beat boundaries for loops, seeks and highlighting.
+function tabTime(clip, beats) {
+  const grid = clip.tabBeats;
+  if (!grid) return clip.start + beats * 60 / song().bpm;
+  const i = Math.min(Math.floor(beats), grid.length - 2);
+  return grid[i] + (grid[i + 1] - grid[i]) * (beats - i);
+}
+function tabOffset(clip, time) {
+  const grid = clip.tabBeats;
+  if (!grid) return (time - clip.start) * song().bpm / 60;
+  const i = Math.min(beatIndex(grid, time), grid.length - 2);
+  return i + (time - grid[i]) / (grid[i + 1] - grid[i]);
+}
+function tabNotes(slot) {
+  if (!Array.isArray(slot)) return [];
+  return Array.isArray(slot[0]) ? slot : [slot];
+}
+function tabFingering(tab, shift) {
+  const frets = tab.flat().flatMap(tabNotes).map(([, fret]) => fret);
+  const min = frets.length ? Math.min(...frets) : 0;
+  const max = frets.length ? Math.max(...frets) : 0;
+  // Move a shape together where possible. A large span may need individual octave folds.
+  let offset = shift;
+  while (min + offset < 0) offset += 12;
+  while (max + offset > 24) offset -= 12;
+  const at = (n) => {
+    let fret = n + offset;
+    while (fret < 0) fret += 12;
+    return fret;
+  };
+  const shown = frets.length ? frets.map(at) : [0, 3];
+  return {
+    at, folded: frets.some((fret) => at(fret) !== fret + shift),
+    low: Math.max(0, Math.min(...shown) - 1),
+    high: Math.min(24, Math.max(...shown) + 1),
+  };
+}
 let tabEnabled = false, tabClips = [], lesson, firstBar;
 function setupTab() {
   tabClips = isFull()
     ? Object.values(song().clips).filter((c) => c.tab).sort((a, b) => a.start - b.start)
     : [];
   lesson = null;
-  $('showTab').hidden = !tabClips.length;
+  $('showTab').hidden = $('tabGuide').hidden = !tabClips.length;
   $('lesson').hidden = !tabEnabled || !tabClips.length;
   press($('showTab'), !$('lesson').hidden);
-  if (!$('lesson').hidden) followTab(engine?.position ?? position);
+  const picker = $('tabPart');
+  picker.replaceChildren(new Option('Jump to tab…', ''));
+  for (const [i, clip] of tabClips.entries())
+    picker.add(new Option(clip.title + ' · ' + time(clip.start), String(i)));
+  picker.options[0].disabled = true;
+  if (!$('lesson').hidden) followTab(engine?.loaded ? engine.position : position);
 }
+$('tabPart').onchange = (event) => {
+  const clip = tabClips[event.target.value];
+  if (!clip) return;
+  if (markA !== null) {
+    markA = markB = null;
+    repeat = false;
+    applyTime();
+  }
+  seek(clip.start);
+  updateControls();
+  event.target.blur();
+};
 $('showTab').onclick = () => {
   tabEnabled = !tabEnabled;
   setupTab();
@@ -25,8 +78,8 @@ function drawLesson() {
   function range(label, first, count) {
     const button = document.createElement('button');
     button.textContent = label;
-    const a = start + first * barTime();
-    const b = Math.min(start + lesson.duration, start + (first + count) * barTime());
+    const a = tabTime(lesson, first * 4);
+    const b = Math.min(start + lesson.duration, tabTime(lesson, (first + count) * 4));
     button.dataset.start = a;
     button.dataset.end = b;
     button.onclick = () => {
@@ -45,12 +98,8 @@ function drawLesson() {
   tab.forEach((_, i) => range('Bar ' + (firstBar + i + 1), firstBar + i, 1));
   updateTabLoop();
 
-  const frets = tab.flat().filter(Array.isArray).map(([, fret]) => fret);
-  let shift = pitch();
-  if (Math.max(...frets) + shift > 24) shift -= 12;
-  if (Math.min(...frets) + shift < 0) shift += 12;
-  const low = Math.max(0, Math.min(...frets) + shift - 1);
-  const high = Math.min(24, Math.max(...frets) + shift + 1);
+  const { low, high, at, folded } = tabFingering(tab, pitch() - (lesson.tabPitch || 0));
+  $('tabTuning').textContent = folded ? 'Standard · octave adjusted' : 'Standard tuning';
   const labels = guitarStrings.map((name) => `<span>${name}</span>`).join('');
   const neck = $('frets');
   neck.innerHTML = `<div class="stringLabels">${labels}</div>`;
@@ -73,28 +122,42 @@ function drawLesson() {
       cell.className = i % counts.length ? 'tabSlot' : 'tabSlot beat';
       const beat = 1 + i / counts.length;
       cell.textContent = counts[i % counts.length] || beat;
-      cell.onclick = () => seek(start + (firstBar + b + i / bar.length) * barTime());
+      const target = tabTime(lesson, (firstBar + b + i / bar.length) * 4);
+      cell.onclick = () => seek(target);
       cell.title = 'Hold';
-      if (note === 'rest') {
-        cell.dataset.finger = 'rest';
-        cell.title = 'Rest';
+      if (note === 'rest' || note === 'mute') {
+        cell.dataset.finger = note;
+        cell.title = note === 'rest' ? 'Rest' : 'Muted stroke';
+        const mark = document.createElement('b');
+        mark.textContent = note === 'rest' ? '–' : '×';
+        mark.style.gridRow = 5;
+        cell.append(mark);
       } else if (note) {
-        const [string, base] = note, fret = base + shift, midi = openPitches[string - 1] + fret;
-        const name = noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
-        const id = `finger-${string}-${fret}`;
-        cell.dataset.finger = id;
-        cell.title = `${name} · ${guitarStrings[string - 1]} string · Fret ${fret}`;
-        const number = document.createElement('b');
-        number.textContent = fret;
-        number.style.gridRow = string + 1;
-        cell.append(number);
-        if (!$(id)) {
-          const dot = document.createElement('b');
-          dot.id = id;
-          dot.textContent = noteNames[midi % 12];
-          dot.style.gridRow = string + 1;
-          neck.children[fret - low + 1].append(dot);
+        const notes = tabNotes(note);
+        const names = [], ids = [];
+        for (const [string, base] of notes) {
+          const fret = at(base), midi = openPitches[string - 1] + fret;
+          const name = noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
+          const id = `finger-${string}-${fret}`;
+          names.push(name);
+          ids.push(id);
+          const number = document.createElement('b');
+          number.textContent = fret;
+          number.style.gridRow = string + 1;
+          cell.append(number);
+          if (!$(id)) {
+            const dot = document.createElement('b');
+            dot.id = id;
+            dot.textContent = noteNames[midi % 12];
+            dot.style.gridRow = string + 1;
+            neck.children[fret - low + 1].append(dot);
+          }
         }
+        cell.dataset.finger = ids.join(' ');
+        const [string, base] = notes[0];
+        cell.title = names.length > 1
+          ? names.join(' · ')
+          : `${names[0]} · ${guitarStrings[string - 1]} string · Fret ${at(base)}`;
       }
       cell.setAttribute('aria-label', `Bar ${firstBar + b + 1}, beat ${beat}: ${cell.title}`);
       row.append(cell);
@@ -107,7 +170,7 @@ function followTab(t) {
   const { tab, start, bars } = clip;
   const size = tab.length, slots = tab[0].length;
   const playing = t >= start - 0.001 && t < start + clip.duration;
-  const offset = playing ? Math.max(0, t - start) / barTime() : 0;
+  const offset = playing ? Math.max(0, tabOffset(clip, t)) / 4 : 0;
   const slot = Math.min(bars * slots - 1, Math.floor(offset * slots + 1e-6));
   const first = Math.floor(slot / (size * slots)) * size;
   if (lesson !== clip || firstBar !== first) {
@@ -120,8 +183,10 @@ function followTab(t) {
   const row = $('notation').children[bar];
   const cell = row.children[1 + step % slots];
   if (playing && cell.matches('[aria-current=true]')) return;
+  const selected = playing ? String(tabClips.indexOf(clip)) : '';
+  if ($('tabPart').value !== selected) $('tabPart').value = selected;
   const page = bar - bar % 2;
-  const label = size > 2
+  const label = size > 2 || (size === bars && size > 1)
     ? `Bars ${first + page + 1}–${first + Math.min(page + 2, size)} of ${bars}`
     : `Pass ${first / size + 1} of ${bars / size}`;
   if ($('tabBars').textContent !== label) {
@@ -130,13 +195,17 @@ function followTab(t) {
   }
   $('lesson').querySelectorAll('[aria-current=true]').forEach((el) => el.removeAttribute('aria-current'));
   if (!playing) {
-    $('playingNote').textContent = 'Tab starts at ' + roundedTime(start);
+    $('playingNote').textContent = t < start
+      ? 'Next · ' + clip.title + ' at ' + time(start)
+      : 'End of tab · ' + clip.title;
     return;
   }
   cell.setAttribute('aria-current', 'true');
   let note = cell;
   while (!note.dataset.finger) note = note.previousElementSibling;
-  if (note.dataset.finger !== 'rest') $(note.dataset.finger).setAttribute('aria-current', 'true');
+  if (note.dataset.finger.startsWith('finger-')) {
+    for (const id of note.dataset.finger.split(' ')) $(id).setAttribute('aria-current', 'true');
+  }
   $('playingNote').textContent = note.title;
 }
 function updateTabLoop() {

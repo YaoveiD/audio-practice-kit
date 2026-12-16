@@ -1378,7 +1378,37 @@ main:has(#lesson:not([hidden])) #amountRow {
   font-weight: 500;
   letter-spacing: 0;
 }
-#tabBars { margin-left: 8px; }
+#lesson .tabHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: 100%;
+}
+#tabPart { min-width: 0; max-width: min(100%, 280px); font-size: 13px; }
+#tabLoops { min-width: 0; }
+#tabLoops button { padding: 8px 13px; }
+#tabLoops button[aria-pressed='true'] { background: var(--gold); }
+.tabSlot[data-finger="rest"] b { color: #adb2bc; }
+.tabSlot[data-finger="mute"] b { color: var(--gold); }
+#frets { overflow-x: auto; }
+#frets .fret { min-width: 24px; }
+#playingNote { text-align: right; }
+@container (max-width: 545px) {
+  #lesson .tabHeading { width: 100%; }
+  #tabPart { order: 1; width: 100%; max-width: none; }
+  #tabBars { margin-left: auto; }
+  #tabLoops { gap: 4px; }
+  #tabLoops:has(:nth-child(5))::before { display: none; }
+  #tabLoops:has(:nth-child(5)) button { padding-inline: 7px; }
+  #tabLoops:has(:nth-child(7)) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  #tabLoops:has(:nth-child(7)) button:first-child { grid-column: 1 / -1; }
+  #neck .line { justify-content: space-between; }
+}
 #tabLoops { flex-wrap: wrap; }
 #tabLoops::before { content: 'Loop'; color: #aaaeb7; font-size: 13px; margin-right: 5px; }
 #lessonPanels {

@@ -145,3 +145,45 @@ test('solo overrides a mute temporarily and rhythm practice keeps melodic parts'
   api.applyPreset('cut');
   assert.deepEqual([...api.mixGains()], [1, 1, 0]);
 });
+
+function tabHelpers() {
+  const context = {
+    $: () => ({}),
+    beatIndex: require('../src/engine.js').beatIndex,
+    song: () => ({ bpm: 120 }),
+  };
+  return vm.runInNewContext(src('tab') + '\n({tabTime, tabOffset, tabFingering, tabNotes})', context);
+}
+
+test('loops and cursor interpolate the same irregular beats down to sixteenths', () => {
+  const { tabTime, tabOffset } = tabHelpers();
+  const clip = { start: 8, tabBeats: [8, 8.46, 9.04, 9.51, 10.01] };
+  assert.equal(tabTime(clip, 4), 10.01);
+  assert.ok(Math.abs(tabTime(clip, 1.25) - 8.605) < 1e-8);
+  for (let i = 0; i <= 16; i++) {
+    const beat = i / 4;
+    assert.ok(Math.abs(tabOffset(clip, tabTime(clip, beat)) - beat) < 1e-7);
+  }
+  assert.equal(tabTime({ start: 1 }, 3), 2.5);
+  assert.equal(tabOffset({ start: 1 }, 2.5), 3);
+});
+
+test('chord shapes, muted strokes, open strings and rests stay in range', () => {
+  const { tabFingering, tabNotes } = tabHelpers();
+  const chord = [[5, 2], [4, 4], [3, 4]];
+  const tab = [['rest', chord, null, 'mute', [6, 0], null, [1, 24], null]];
+  assert.equal(tabNotes(chord).length, 3);
+  assert.equal(tabNotes('rest').length, 0);
+  assert.equal(tabNotes('mute').length, 0);
+  for (let shift = -24; shift <= 24; shift++) {
+    const { low, high, at } = tabFingering(tab, shift);
+    assert.ok(low >= 0 && high <= 24);
+    for (const fret of [0, 2, 4, 24]) {
+      assert.ok(at(fret) >= low && at(fret) <= high);
+      assert.equal(Math.abs(at(fret) - fret - shift) % 12, 0);
+    }
+  }
+  assert.equal(tabFingering([[[4, 0]]], -1).folded, true);
+  assert.equal(tabFingering([[chord]], 1).at(2), 3);
+  assert.ok(Number.isFinite(tabFingering([['mute', 'rest']], 0).high));
+});

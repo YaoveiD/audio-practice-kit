@@ -21,7 +21,7 @@ Open `local/player/Soundcheck.html` and keep the adjacent `audio/` directory wit
 - Each entry needs `id`, `title`, `bpm` and `mix`. Use lowercase letters, digits and underscores for identifiers, starting with a letter. A ready-made backing track only needs the mix. Add `artist`, `image` (JPEG, PNG or WebP), `color` and a short `hint` as desired.
 - For guitar removal, supply a full stereo mix and aligned guitar estimates in `guitars`. Use an id, display label and file for each estimate. Prepare these stems separately. Keep the gain, start time and sample count consistent. The packer converts local audio to stereo 44.1 kHz FLAC and checks that the lengths match.
 - `origin` marks the first downbeat in seconds. For variable timing, use `grid` with ascending beat times in seconds. The first entry is a downbeat. `pitch` sets the initial shift in semitones, from −12 to +12.
-- Optional `clips` are pre-cut excerpts with their own audio, methods and local beat times. `start` displays the source position. Add `bars`, `hint` or a `preferred` method id if helpful. Include only the comparisons useful for that song.
+- Optional `clips` can contain tab passages or pre-cut excerpts with their own audio, methods and local beat times. `start` displays the source position. Add `bars`, `hint` or a `preferred` method id if helpful. Include only the comparisons useful for that song.
 
 ### Mix individual parts
 
@@ -33,6 +33,17 @@ Add a `sets` array to a song when you have independent tracks. Each set needs an
 - Changing between full-length versions retains the playhead and marked range. One shared stretch processor handles the mix so the parts stay together at low speeds. The mixer uses 16-bit PCM for live playback and mixing to limit memory use. A large set can still take several seconds and hundreds of megabytes to load.
 
 Prepare the stems before building. AI estimates may combine several takes or include other instruments. Use descriptive labels when the source is ambiguous and keep the original mix available for comparison.
+
+### Follow a guitar tab
+
+Choose **Show tab** on a full song. Pick a passage beside **Guitar tab**, click a note to seek, or select a loop for one bar, a repeated riff or the whole passage. The fretboard follows the current key. The guitar tracks can stay muted while the tab advances. The tab stays available when switching full-length track sets.
+
+Add a tab to the song’s `clips` array as shown in [the library example](examples/library.json). A link such as `Soundcheck.html?song=rehearsal&clip=strum` selects the full song, opens the tab and seeks to the first beat without starting playback.
+
+- `startBeat` is a zero-based beat index. The packer takes the timing from the song’s `grid`, or from `origin` and `bpm`. Include a grid beat at the end of the passage. This form reuses the full song and needs no extra audio file. Existing tab clips with `start` and `mix` still work.
+- `bars` is the total number of 4/4 bars. Write one or more bars in `tab` using either 8 or 16 slots per bar. The pattern must repeat a whole number of times.
+- Each slot can be a note `[string, fret]`, a chord such as `[[5, 3], [4, 5]]`, a muted stroke `"mute"`, a silence `"rest"`, or a hold `null`. Start each bar with an explicit attack or rest. String 1 is high E. Frets run from 0 to 24.
+- `tabPitch` gives the semitone shift at which the written shapes match the backing. It defaults to 0. For a tune arranged a semitone above the source, set both the song’s `pitch` and the passage’s `tabPitch` to 1. The fretboard indicates octave adjustments when a shape would go out of range.
 
 ### Compare guitar estimates
 

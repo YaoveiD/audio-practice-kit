@@ -156,13 +156,17 @@
           <div id="sections" aria-label="Go to section"></div>
           <section id="lesson" aria-label="Guitar practice" hidden>
             <div class="line">
-              <h2>Guitar tab <span id="tabBars"></span></h2>
+              <div class="tabHeading">
+                <h2>Guitar tab</h2>
+                <select id="tabPart" aria-label="Jump to a tab passage"></select>
+                <span id="tabBars"></span>
+              </div>
               <div id="tabLoops" class="segments" role="group" aria-label="Loop practice range"></div>
             </div>
             <div id="lessonPanels">
               <div id="notation" aria-label="Guitar tablature"></div>
               <div id="neck">
-                <div class="line"><span>Standard tuning</span><strong id="playingNote"></strong></div>
+                <div class="line"><span id="tabTuning">Standard tuning</span><strong id="playingNote"></strong></div>
                 <div id="frets" aria-hidden="true"></div>
               </div>
             </div>
@@ -226,6 +230,11 @@
         The clock follows the original recording at every speed. Click any waveform or section label to
         jump. Drag across the waveform to loop a passage, or press
         <b>A–B</b> once at each end. Press <b>Esc</b> to clear the loop.
+      </p>
+      <p id="tabGuide">
+        Choose <b>Show tab</b> and a passage to follow the fretboard. Stacked numbers sound together.
+        <b>×</b> marks a muted stroke, <b>–</b> a rest. A blank carries the previous position.
+        Click a beat to seek or a bar to loop. Click the selected loop again to clear it.
       </p>
       <p id="technique"></p>
       <p>

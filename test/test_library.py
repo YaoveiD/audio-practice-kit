@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import wave
 
-from tools.library import build
+from tools.library import build, tab_metadata
 
 
 class LibraryTest(unittest.TestCase):
@@ -75,6 +75,46 @@ class LibraryTest(unittest.TestCase):
         tracks[1]['id'] = 'part1'
         with self.assertRaisesRegex(ValueError, 'unique id'):
             self.pack([self.item])
+
+    def test_full_song_tab_uses_the_song_grid_without_a_clip_bundle(self):
+        bar = ['rest', [[5, 2], [4, 4]], None, 'mute', [6, 0], None, 'rest', None]
+        clip = dict(id='study', title='Study', bars=1, tabPitch=1, startBeat=1, tab=[bar])
+        grid = [0, .08, .56, 1, 1.45, 1.98]
+        self.item.update(grid=grid, clips=[clip])
+        page = self.pack([self.item]).read_text()
+        song = json.JSONDecoder().raw_decode(page.split('const SONGS=')[1])[0]['demo']
+        practice = song['clips']['study']
+        self.assertEqual(practice['tab'], [bar])
+        self.assertEqual(practice['tabBeats'], grid[1:])
+        self.assertEqual(practice['tabPitch'], 1)
+        self.assertEqual(practice['start'], .08)
+        self.assertAlmostEqual(practice['duration'], 1.90)
+        self.assertEqual([f.name for f in (self.out / 'audio').iterdir()], ['demo-full.js'])
+
+    def test_tab_clock_and_file_backed_tabs(self):
+        bar = [[3, 4]] + [None] * 15
+        clip = dict(id='line', title='Line', bars=1, tab=[bar])
+        data = tab_metadata(dict(clip, startBeat=2), dict(duration=4, bpm=120, origin=.1))
+        self.assertEqual(data['tabBeats'], [1.1, 1.6, 2.1, 2.6, 3.1])
+        self.item.update(clips=[dict(clip, start=0, mix='full.wav')])
+        page = self.pack([self.item]).read_text()
+        old = json.JSONDecoder().raw_decode(page.split('const SONGS=')[1])[0]['demo']['clips']['line']
+        self.assertEqual(old['duration'], 2)
+        self.assertEqual(old['tab'], [bar])
+        self.assertTrue((self.out / 'audio' / 'demo-line.js').exists())
+
+    def test_bad_tab_notes_and_ranges(self):
+        clip = dict(title='Exercise', startBeat=0, bars=1, tab=[[[1, 4]] + [None] * 7])
+        song = dict(bpm=120, duration=2)
+        for note in (None, [], [0, 0], [1, 25], [1, True], [2, 1.5], [[5, 1], [5, 2]], 42):
+            with self.subTest(note=note), self.assertRaises(ValueError):
+                tab_metadata(dict(clip, tab=[[note] + [None] * 7]), song)
+        for change in (dict(startBeat=-1), dict(startBeat=1), dict(bars=0), dict(tabPitch=13),
+                       dict(tab=[[[1, 2]]]), dict(tab=[]), dict(bars=2.5)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                tab_metadata(dict(clip, **change), song)
+        with self.assertRaisesRegex(ValueError, 'grid'):
+            tab_metadata(clip, dict(song, grid=[0, .5, 1, 1.5]))
 
     def test_invalid_markers(self):
         for times in ([1, 1], [0.5, 0.25], [-1], [2]):
