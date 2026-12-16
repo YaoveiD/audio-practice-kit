@@ -13,6 +13,24 @@
         "take": {"label": "Guitar", "file": "rehearsal/guitar.wav"}
       },
       "hint": "Listen for the stops before the chorus.",
+      "sets": [
+        {
+          "id": "takes",
+          "label": "Rehearsal tracks",
+          "hint": "Solo the doubled rhythm parts together to check the stops.",
+          "tracks": [
+            {"id": "left", "role": "rhythm", "label": "Rhythm L", "file": "rehearsal/left.wav"},
+            {"id": "right", "role": "rhythm", "label": "Rhythm R", "file": "rehearsal/right.wav"},
+            {"id": "solo", "role": "lead", "label": "Lead guitar", "file": "rehearsal/solo.wav"},
+            {"id": "vocals", "role": "voice", "label": "Vocals", "file": "rehearsal/vocals.wav"},
+            {"id": "band", "label": "Band", "file": "rehearsal/band.wav"}
+          ]
+        }
+      ],
+      "sections": [
+        {"label": "Intro", "start": 0},
+        {"label": "Chorus", "start": 38.52}
+      ],
       "clips": [
         {
           "id": "chorus",

@@ -4,9 +4,9 @@ Soundcheck is an offline practice player for musicians. Slow down a passage with
 
 The repository includes the player, mixing tools, and an example session. Bring your own audio.
 
-## Build a song queue
+## Build a multitrack library
 
-The queue player opens offline in Chrome. Search by song or artist, skip tracks, or let playback advance automatically. On a narrow screen, tap the queue icon in the bottom player. The single-session mixer remains available at [index.html](index.html).
+Open the offline mixer in Chrome. Choose **Songs** or press **/** to open the collapsible library. Search by song or artist and choose a recording. The menu next to the song title switches between track sets, the earlier mix and comparison clips. The single-session mixer remains available at [index.html](index.html).
 
 Copy [the library example](examples/library.json) to `local/library.json` and replace its entries with your own files. Paths are relative to that JSON file. Run the following command with Python 3.9+ and FFmpeg installed.
 
@@ -21,9 +21,22 @@ Open `local/player/Soundcheck.html` and keep the adjacent `audio/` directory wit
 - `origin` marks the first downbeat in seconds. For variable timing, use `grid` with ascending beat times in seconds. The first entry is a downbeat. `pitch` sets the initial shift in semitones, from −12 to +12.
 - Optional `clips` are pre-cut excerpts with their own audio, methods and local beat times. `start` displays the source position. Add `bars`, `hint` or a `preferred` method id if helpful. Include only the comparisons useful for that song.
 
-**Backing** subtracts the selected guitar estimate from the mix before stretching. **Removed part** lets you check whether the estimate contains vocals or drums. Lower **Guitar removal** if you hear unwanted loss. Press **1**, **2** or **3** to switch estimates, and **B**, **G** or **O** to switch listening modes.
+### Mix individual parts
 
-Click the speed value for presets. To mark a passage anywhere in a full song, press **A–B** once at each boundary or use **[** and **]**. Press **Esc** to clear it. **Export WAV** saves the current mix, speed and pitch for the marked range, selected excerpt or entire song. The stereo 24-bit WAV omits the metronome and listening volume. The renderer adds a short edge fade and reduces peaks if needed. Extreme slowdowns use multiple offline passes and can sound different from the live preview.
+Add a `sets` array to a song when you have independent tracks. Each set needs an `id`, a `label` and a list of `tracks`. Each track needs an `id`, a `label` and a local `file`. The tracks should sum to the performance at unity gain. Supply an accompaniment without the isolated parts to avoid doubling them. All files must start together and match the full mix in samples after conversion to stereo 44.1 kHz.
+
+- Use `role` to group parts for the presets. **No guitars** mutes every `rhythm`, `lead` and `guitar` lane. **Rhythm off** keeps lead lines. Assign the same role to as many takes as needed. Set `muted` on a track to override its startup state. Add `detail` for a tooltip.
+- Add ordered `sections` with a `label` and a `start` in seconds. Click a section or waveform to seek. Drag across a waveform to loop. Each waveform shows relative levels within that track. The scale is independent of the fader.
+- **M** mutes a track. **S** solos it even if it was muted. Shift-click **S** on other tracks to hear them together. Drag a fader to adjust its level or double-click for unity gain. **Reset** restores the starting mix. Faders stay with each song and set until you reload the page.
+- Changing between full-length versions retains the playhead and marked range. One shared stretch processor handles the mix so the parts stay together at low speeds. The mixer uses 16-bit PCM for live playback and mixing to limit memory use. A large set can still take several seconds and hundreds of megabytes to load.
+
+Prepare the stems before building. AI estimates may combine several takes or include other instruments. Use descriptive labels when the source is ambiguous and keep the original mix available for comparison.
+
+### Compare guitar estimates
+
+**Backing** subtracts the selected guitar estimate from the mix before stretching. **Removed part** lets you check whether the estimate contains vocals or drums. Lower **Guitar removal** if you hear unwanted loss. Click a numbered method or use the **1–9** keys to switch estimates without restarting playback. Press **B**, **G** or **O** to switch listening modes.
+
+The clock and waveform ruler use the source time, so a cue stays at the same position at any speed. Click the speed value for presets. To mark a passage anywhere in a full song, press **A–B** once at each boundary or use **[** and **]**. Press **Esc** to clear it. **Export WAV** saves the current mix, speed and pitch for the marked range, selected excerpt or entire song. The stereo 24-bit WAV omits the metronome and listening volume. The renderer adds a short edge fade and reduces peaks if needed. Extreme slowdowns use multiple offline passes and can sound different from the live preview.
 
 ## Start practicing
 

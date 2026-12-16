@@ -39,6 +39,9 @@ let current = ids[0],
   mode = 'back',
   method = '',
   chosen = '';
+let setId = Object.keys(SONGS[current].sets || {})[0] || '';
+const bank = () => song().sets?.[setId];
+const detailed = () => isFull() && !!bank();
 let rate = 1,
   clickOn = false,
   repeat = false,
@@ -96,10 +99,12 @@ function updateClock(value, force = false) {
   const ratio = Math.round((t / duration()) * 10000);
   if (!force && lastPlayhead === ratio) return;
   lastPlayhead = ratio;
+  if (detailed()) drawPosition(t);
   $('seek').value = ratio;
   paint($('seek'));
-  $('at').textContent = time(t / rate);
-  $('duration').textContent = roundedTime(duration() / rate);
+  // Match the ruler and cue points at every playback speed.
+  $('at').textContent = time(t);
+  $('duration').textContent = roundedTime(duration());
   $('seek').setAttribute('aria-valuetext', $('at').textContent + ' of ' + $('duration').textContent);
 }
 function updateControls() {
@@ -115,14 +120,15 @@ function updateControls() {
   $('up').disabled = pitch() >= 12;
   $('bpm').textContent = Number((song().bpm * rate).toFixed(1)) + ' BPM';
   for (const el of document.querySelectorAll('#modes button')) press(el, el.dataset.mode === mode);
-  for (const el of document.querySelectorAll('#parts button')) press(el, el.dataset.part === part);
   for (const el of document.querySelectorAll('#presets button'))
     press(el, Number(el.value) === Math.round(rate * 100));
   press($('metro'), clickOn);
   press($('loop'), repeat);
   press($('shuffle'), shuffle);
-  $('method').value = method;
+  for (const button of $('method').children) press(button, button.dataset.method === method);
+  $('clock').title = 'Source time · ' + roundedTime(duration() / rate) + ' at current speed';
   $('ab').hidden = !isFull();
+  if (detailed()) drawLoop();
   $('ab').textContent = markA === null ? 'A–B' : markB === null ? 'A…' : 'A–B';
   press($('ab'), selection());
   $('ab').title =
@@ -197,12 +203,11 @@ function drawQueue() {
 }
 function drawSong() {
   const s = song();
-  document.documentElement.style.setProperty('--glow', s.color || '#633c65');
   $('title').textContent = $('nowTitle').textContent = s.title;
   $('artist').textContent = $('nowArtist').textContent = s.artist;
   $('art').src = $('mini').src = s.cover;
   $('art').alt = s.title + ' artwork';
-  document.querySelector('.halo').style.backgroundImage = 'url("' + s.cover + '")';
+
   $('credit').href = s.url || '#';
   $('credit').textContent = s.source || 'Audio source';
   $('credit').hidden = !s.url;
@@ -212,33 +217,32 @@ function drawSong() {
   $('credits').hidden = !s.url && !s.artSource;
   $('technique').textContent =
     s.notes ||
-    'Select a separation method in Guitar mix when the song offers more than one. Use 1, 2 or 3 to switch while the music plays.';
-  $('parts').replaceChildren();
-  const parts = ['full', ...Object.keys(s.clips)];
-  $('parts').hidden = parts.length === 1;
-  for (const key of parts) {
-    const b = document.createElement('button');
-    b.dataset.part = key;
-    b.textContent = key === 'full' ? 'Full song' : s.clips[key].title;
-    b.title =
-      key === 'full' ? 'Play the complete song' : 'Loop the section from ' + time(s.clips[key].start);
-    b.onclick = () => {
-      if (part !== key) select(current, key, wantsPlay || !!engine?.playing);
-    };
-    $('parts').append(b);
-  }
+    'Select a separation method in Guitar mix when the song offers more than one. Use the number keys to compare them during playback.';
   methods = passage().methods;
   const options = Object.keys(methods);
   method = (options.includes(chosen) ? chosen : passage().preferred) || options[0] || '';
   if (!hasStems()) mode = 'back';
-  $('method').replaceChildren(...options.map((k) => new Option(methods[k], k)));
-  $('method').disabled = options.length < 2;
-  $('method').hidden = !hasStems();
+  $('method').replaceChildren();
+  for (const [i, key] of options.entries()) {
+    const b = document.createElement('button');
+    b.dataset.method = key;
+    if (i < 9) {
+      const shortcut = document.createElement('kbd');
+      shortcut.textContent = i + 1;
+      b.setAttribute('aria-keyshortcuts', String(i + 1));
+      b.append(shortcut);
+    }
+    b.append(methods[key]);
+    b.onclick = () => setMethod(key);
+    $('method').append(b);
+  }
+  $('method').hidden = options.length < 2;
   $('modes').hidden = $('amountRow').hidden = !hasStems();
-  $('mixHeading').textContent = hasStems() ? 'Guitar mix' : 'Playback';
+  $('mixHeading').textContent = options.length > 1 ? 'Compare guitar removal' : 'Guitar mix';
   $('hint').textContent =
     passage().hint ||
     'Set the speed and key you want to play in. Export WAV uses those settings and leaves out the metronome.';
+  displaySession();
   drawQueue();
   updateControls();
   updatePlay();
@@ -276,6 +280,7 @@ class LibraryEngine extends PracticeEngine {
   }
 }
 async function initializeAudio(e) {
+  if (e.song.bank) return initializeStems(e);
   const data = await loadFile(e.song.key);
   if (engine !== e) throw Error('Song changed');
   const keys = Object.keys(data);
@@ -316,7 +321,13 @@ function description() {
     len = duration();
   const grid = passage().grid?.slice() ?? [];
   if (!grid.length) for (let t = passage().origin || 0; t < len; t += 60 / s.bpm) grid.push(t);
-  return { key: current + '-' + part, bpm: s.bpm, duration: len, grid };
+  return {
+    key: current + '-' + part,
+    bpm: s.bpm,
+    duration: len,
+    grid,
+    bank: detailed() ? bank() : null,
+  };
 }
 function coefficients() {
   if (!hasStems()) return { original: 1, part: 0 };
@@ -327,7 +338,9 @@ function coefficients() {
 }
 function applyMix() {
   if (!engine?.loaded) return;
-  const config = { ...coefficients(), index: hasStems() ? engine.keys.indexOf(method) * 2 : 0 };
+  const config = detailed()
+    ? { gains: mixGains() }
+    : { ...coefficients(), index: hasStems() ? engine.keys.indexOf(method) * 2 : 0 };
   engine.mixConfig = config;
   engine.nodes.mix.node.selectMix(config);
 }
@@ -409,6 +422,7 @@ async function play() {
 }
 function pause() {
   wantsPlay = false;
+  if (loading && $('status').textContent.startsWith('Loading tracks')) notice('');
   if (engine?.playing) {
     engine.pause();
     position = engine.position;
@@ -420,7 +434,9 @@ function toggle() {
   if (wantsPlay || engine?.playing) pause();
   else play();
 }
-function select(id, key, autoplay) {
+function select(id, key, autoplay, nextSet, preserve = false) {
+  const lastPos = engine?.loaded ? engine.position : position,
+    lastRange = [markA, markB, repeat];
   const previous = engine,
     pending = ready;
   engine = null;
@@ -432,8 +448,13 @@ function select(id, key, autoplay) {
   dispose(previous, pending);
   current = id;
   part = key;
+  setId = nextSet ?? (isFull() ? Object.keys(song().sets || {})[0] || '' : '');
   repeat = !isFull();
   markA = markB = null;
+  if (preserve) {
+    position = lastPos;
+    [markA, markB, repeat] = lastRange;
+  }
   $('presets').hidden = true;
   if (!exporting) notice('');
   drawSong();
@@ -451,7 +472,7 @@ function choose(id) {
     shuffled = [];
     select(id, 'full', true);
   }
-  if (innerWidth <= 860) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (innerWidth <= 1100) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function advance(dir, auto = false) {
   if (auto && !isFull()) {
@@ -502,12 +523,14 @@ function transpose(value) {
   updateControls();
 }
 function setMode(value) {
+  if (detailed()) return applyPreset(value);
   if (!hasStems()) return;
   mode = value;
   applyMix();
   updateControls();
 }
 function setMethod(key) {
+  if (detailed()) return;
   if (!Object.hasOwn(methods, key)) return;
   method = chosen = key;
   applyMix();
@@ -519,9 +542,11 @@ function showQueue(open) {
     drawQueue();
   }
   document.body.classList.toggle('queue-open', open);
+  $('drawer').hidden = $('scrim').hidden = !open;
+  $('queueToggle').setAttribute('aria-expanded', String(open));
   press($('queueToggle'), open);
-  $('queueToggle').setAttribute('aria-label', open ? 'Close queue' : 'Show queue');
-  if (innerWidth <= 860) window.scrollTo(0, 0);
+  $('queueToggle').setAttribute('aria-label', open ? 'Close songs' : 'Show songs');
+  if (innerWidth <= 1100) window.scrollTo(0, 0);
 }
 function rangeMark(action) {
   if (!isFull()) return;
@@ -568,7 +593,7 @@ $('prev').onclick = () => advance(-1);
 $('toggle').onclick = toggle;
 $('next').onclick = () => advance(1);
 $('search').oninput = () => {
-  if (innerWidth <= 860) showQueue(!!$('search').value);
+  if ($('drawer').hidden) showQueue(true);
   drawQueue();
 };
 $('search').onkeydown = (e) => {
@@ -588,7 +613,6 @@ $('modes').onclick = (e) => {
   const b = e.target.closest('[data-mode]');
   if (b) setMode(b.dataset.mode);
 };
-$('method').onchange = (e) => setMethod(e.target.value);
 $('amount').oninput = () => {
   applyMix();
   updateControls();
@@ -675,7 +699,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ' ' && e.target.matches('button:focus-visible') && e.target !== $('toggle')) return;
   const tasks = {
     ' ': toggle,
-    '/': () => $('search').focus(),
+    '/': () => {
+      showQueue(true);
+      $('search').focus();
+    },
     arrowleft: () => seek((engine?.position ?? position) - 5 * rate),
     arrowright: () => seek((engine?.position ?? position) + 5 * rate),
     b: () => setMode('back'),
@@ -690,13 +717,19 @@ document.addEventListener('keydown', (e) => {
     },
     '[': () => rangeMark('start'),
     ']': () => rangeMark('end'),
-    1: () => setMethod(Object.keys(methods)[0]),
-    2: () => setMethod(Object.keys(methods)[1]),
-    3: () => setMethod(Object.keys(methods)[2]),
+
     '-': () => setRate(rate * 100 - 5),
     '=': () => setRate(rate * 100 + 5),
     '+': () => setRate(rate * 100 + 5),
   };
+  if (!detailed() && /^[1-9]$/.test(e.key)) {
+    const key = Object.keys(methods)[Number(e.key) - 1];
+    if (key) {
+      e.preventDefault();
+      setMethod(key);
+    }
+    return;
+  }
   const fn = tasks[e.key.toLowerCase()];
   if (fn) {
     e.preventDefault();
@@ -773,6 +806,9 @@ async function saveWav() {
   if (exporting) return;
   const cfg = {
     ...coefficients(),
+    length: Math.round(duration() * 44100),
+    bank: detailed() ? bank() : null,
+    gains: detailed() ? mixGains() : null,
     rate,
     shift: pitch(),
     method,
@@ -792,27 +828,34 @@ async function saveWav() {
   $('save').disabled = true;
   try {
     notice('Preparing audio…', 0);
-    const init = ensureReady(),
-      selected = engine;
-    const e = await init;
-    if (!e || e !== selected || e !== engine) {
-      if (selected !== engine && $('status').textContent === 'Preparing audio…')
-        notice('Song changed before the export started.');
-      return;
-    }
     const tag = cfg.method;
-    const channels = e.pcm.mix.map((m, c) => {
-      const g = e.pcm[tag || 'mix'][c],
-        out = new Float32Array(cfg.end - cfg.start);
-      for (let j = 0; j < out.length; j++)
-        out[j] = m[j + cfg.start] * cfg.original + g[j + cfg.start] * cfg.part;
-      return out;
-    });
+    let channels;
+    if (cfg.bank) {
+      channels = await renderTracks(cfg);
+    } else {
+      const init = ensureReady(),
+        selected = engine;
+      const e = await init;
+      if (!e || e !== selected || e !== engine) {
+        if (selected !== engine && $('status').textContent === 'Preparing audio…')
+          notice('Song changed before the export started.');
+        return;
+      }
+      channels = e.pcm.mix.map((m, c) => {
+        const g = e.pcm[tag || 'mix'][c],
+          out = new Float32Array(cfg.end - cfg.start);
+        for (let j = 0; j < out.length; j++)
+          out[j] = m[j + cfg.start] * cfg.original + g[j + cfg.start] * cfg.part;
+        return out;
+      });
+    }
     notice('Rendering WAV…', 0);
     const output = await renderAudio(channels, cfg.rate, cfg.shift, cfg.wrap);
     const blob = wavBlob(output),
       url = URL.createObjectURL(blob);
-    const name = !tag
+    const name = cfg.bank
+      ? mixName(cfg)
+      : !tag
       ? 'Backing'
       : cfg.mode === 'mix'
       ? 'Original'
@@ -841,9 +884,8 @@ async function saveWav() {
     notice('Export failed. ' + error.message, 7000);
   } finally {
     exporting = false;
-    $('save').disabled = false;
+    $('save').disabled = detailed() && !mixGains().some(Boolean);
     if (engine?.loaded && !engine.playing && !wantsPlay) engine.ctx.suspend().catch(() => {});
   }
 }
 $('save').onclick = saveWav;
-drawSong();

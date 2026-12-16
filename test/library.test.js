@@ -78,3 +78,70 @@ test('offline rendering follows the requested length and preserves a sustained n
     assert.ok(Math.abs(cents) < 4, 'Pitch error in cents: ' + cents);
   }
 });
+
+test('mix stereo faders on the source clock before pitch conversion and looping', () => {
+  const Reader = vm.runInNewContext(src('filter') + '\n' + src('mixer') + '\nMixReader', { sampleRate });
+  const reader = new Reader(),
+    reference = new Reader();
+  const tracks = Array.from({ length: 8 }, (_, n) =>
+    Int16Array.from({ length: 75000 }, (_, j) => ((j * (n + 1) * 41) % 14253) - 7126)
+  );
+  const outputs = () => [new Float32Array(4096), new Float32Array(4096)];
+  const actual = outputs(),
+    expected = outputs();
+  for (const gains of [
+    [0, 1, 0.5, 0.75],
+    [1, 0, 0, 0],
+    [0, 0, 0, 0],
+  ]) {
+    const mix = [0, 1].map((c) =>
+      Float32Array.from(tracks[c], (_, j) =>
+        gains.reduce((sum, g, i) => sum + (g * tracks[2 * i + c][j]) / 32768, 0)
+      )
+    );
+    reader.set({ gains });
+    reference.set({ original: 1, part: 0, index: 0 });
+    for (const semitones of [0, 1, -7, 12]) {
+      for (const loop of [false, true]) {
+        const map = { loopStart: loop ? 0.2 : 0, loopEnd: loop ? 1.1 : 0, semitones, rate: 0.5 };
+        for (const time of [0, 0.25, 0.251, 0.8, 1.09, 1.11, 0.21, 1.8]) {
+          const rate = reader.fill(tracks, actual, map, time, 0.025);
+          assert.equal(rate, reference.fill(mix, expected, map, time, 0.025));
+          for (const c of [0, 1]) {
+            assert.ok(actual[c].every((v, i) => Math.abs(v - expected[c][i]) < 1e-6));
+          }
+        }
+      }
+    }
+  }
+});
+
+test('solo overrides a mute temporarily and rhythm practice keeps melodic parts', () => {
+  const state = [
+    { mute: true, db: 0, solo: false },
+    { mute: true, db: -6, solo: false },
+    { mute: false, db: 0, solo: false },
+  ];
+  const roles = ['rhythm', 'lead', 'keys'];
+  const context = {
+    bank: () => ({ tracks: roles.map((role) => ({ role, muted: role !== 'keys' })) }),
+    detailed: () => true,
+    current: 'song',
+    setId: 'session',
+  };
+  const code = src('console').split('function refreshFaders')[0];
+  const api = vm.runInNewContext(
+    code + '\nfunction refreshFaders(){};({mixGains,faders,applyPreset})',
+    context
+  );
+  state.forEach((f, i) => Object.assign(api.faders()[i], f));
+  assert.deepEqual([...api.mixGains()], [0, 0, 1]);
+  api.faders()[1].solo = true;
+  assert.deepEqual([...api.mixGains()], [0, 10 ** (-6 / 20), 0]);
+  api.applyPreset('rhythm');
+  assert.deepEqual([...api.mixGains()], [0, 10 ** (-6 / 20), 1]);
+  api.applyPreset('reset');
+  assert.deepEqual([...api.mixGains()], [0, 0, 1]);
+  api.applyPreset('cut');
+  assert.deepEqual([...api.mixGains()], [1, 1, 0]);
+});

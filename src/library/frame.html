@@ -4,13 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <title>Soundcheck · Guitar player</title>
+    <title>Soundcheck · Multitrack practice</title>
     <style>
       /*CSS*/
     </style>
   </head>
   <body>
-    <div class="atmosphere" aria-hidden="true"></div>
     <header>
       <div class="brand">
         <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
@@ -20,17 +19,16 @@
           </g></svg
         >Soundcheck
       </div>
-      <div class="search">
-        <span data-icon="search"></span
-        ><input
-          id="search"
-          type="search"
-          placeholder="Search songs or artists"
-          aria-label="Search songs or artists"
-          autocomplete="off"
-          spellcheck="false"
-        /><kbd>/</kbd>
-      </div>
+      <button
+        id="queueToggle"
+        data-icon="queue"
+        aria-pressed="false"
+        aria-expanded="false"
+        aria-controls="drawer"
+        aria-label="Show songs"
+      >
+        Songs <span id="songCount"></span>
+      </button>
       <div class="tools">
         <button
           id="help"
@@ -38,40 +36,116 @@
           aria-label="Listening guide"
           title="Listening guide and shortcuts"
         ></button
-        ><button id="save" data-icon="download">Export WAV</button>
+        ><button id="save" aria-label="Export WAV" title="Export WAV" data-icon="download">
+          Export WAV
+        </button>
       </div>
     </header>
-    <main>
-      <section class="stage" aria-label="Now playing">
-        <div class="artBox">
-          <div class="halo"></div>
-          <img id="art" alt="" />
-        </div>
-        <div class="headline">
-          <h1 id="title"></h1>
-          <div id="artist"></div>
-        </div>
-        <div class="segments" id="parts" role="group" aria-label="Song and sections"></div>
-        <p id="where"></p>
-      </section>
-      <section class="workspace">
+    <div id="scrim" hidden></div>
+    <div class="layout">
+      <aside id="drawer" aria-label="Song library" hidden>
         <div class="line queueTop">
-          <h2>Up next</h2>
-          <span id="nSongs"></span
-          ><button id="closeQueue" data-icon="close" aria-label="Close queue"></button>
+          <h2>Songs</h2>
+          <button id="closeQueue" data-icon="close" aria-label="Close songs"></button>
         </div>
-        <nav id="queue" aria-label="Play queue"></nav>
-        <div class="panel">
-          <div class="line">
-            <h2 id="mixHeading">Guitar mix</h2>
-            <select id="method" aria-label="Separation method"></select>
+        <div class="search">
+          <span data-icon="search"></span
+          ><input
+            id="search"
+            type="search"
+            placeholder="Search songs or artists"
+            aria-label="Search songs or artists"
+            autocomplete="off"
+            spellcheck="false"
+          /><kbd>/</kbd>
+        </div>
+
+        <div id="nSongs"></div>
+        <nav id="queue" aria-label="Songs"></nav>
+      </aside>
+      <main>
+        <section class="heading">
+          <img id="art" alt="" />
+          <div class="headline">
+            <h1 id="title"></h1>
+            <div id="artist"></div>
           </div>
-          <div id="modes" class="segments" role="group" aria-label="Listening mode">
-            <button data-mode="back" title="Music and vocals minus the estimated guitar (B)">
-              Backing
+          <div class="sourceChoice">
+            <span id="where"></span
+            ><label
+              ><span class="visually-hidden">Mix or comparison clip</span
+              ><select id="sourceSelect" aria-label="Mix or comparison clip"></select
+            ></label>
+          </div>
+        </section>
+        <section class="practice" aria-label="Practice settings">
+          <div class="control speed">
+            <label for="speed">Speed</label
+            ><input type="range" id="speed" min="25" max="125" step="1" value="100" list="marks" />
+            <datalist id="marks">
+              <option value="50"></option>
+              <option value="75"></option>
+              <option value="100"></option>
+            </datalist>
+            <button id="rateText" title="Choose a speed preset">100%</button>
+          </div>
+          <div class="pitch">
+            <label for="pitch">Key</label>
+            <div class="stepper">
+              <button id="down" aria-label="Down one semitone">−</button
+              ><button id="pitch" title="Reset to original key">Original</button
+              ><button id="up" aria-label="Up one semitone">+</button>
+            </div>
+          </div>
+          <button id="metro" aria-pressed="false" title="Metronome (M)" aria-label="Metronome">
+            <span data-icon="metro"></span><span id="bpm"></span><i></i>
+          </button>
+          <button id="ab" aria-label="Set loop range" aria-pressed="false">A–B</button>
+        </section>
+        <section id="console" aria-label="Multitrack mixer">
+          <div class="mixTop">
+            <h2>Tracks <span id="trackCount"></span></h2>
+            <div id="mixPresets" class="segments" role="group" aria-label="Mixer presets">
+              <button data-preset="back">No guitars</button
+              ><button data-preset="rhythm">Rhythm off</button
+              ><button data-preset="cut">Guitars only</button><button data-preset="mix">Full mix</button>
+            </div>
+            <button id="resetMix" title="Reset all tracks" aria-label="Reset mixer">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 .8 6" />
+              </svg>
+              Reset
             </button>
-            <button data-mode="cut" title="Hear the part marked for removal (G)">Removed part</button>
-            <button data-mode="mix" title="Hear the original mix (O)">Original</button>
+          </div>
+          <div id="timeline">
+            <div class="trackGrid ruler">
+              <div class="laneTitle">TRACK <span>M &nbsp; S</span></div>
+              <div id="ruler" class="rulerWave"></div>
+              <span class="volumeTitle">LEVEL <span>/</span> dB</span>
+            </div>
+            <div id="lanes"></div>
+            <div id="overlay" aria-hidden="true">
+              <div id="rangeFill" hidden></div>
+              <div id="playhead"></div>
+              <div id="cursor" hidden><span></span></div>
+            </div>
+          </div>
+          <div id="sections" aria-label="Go to section"></div>
+        </section>
+        <section id="classic" hidden>
+          <h2 id="mixHeading">Guitar mix</h2>
+          <div id="method" role="group" aria-label="Separation method"></div>
+          <div id="modes" class="segments" role="group" aria-label="Listening mode">
+            <button data-mode="back">Backing</button><button data-mode="cut">Removed part</button
+            ><button data-mode="mix">Original</button>
           </div>
           <div class="control" id="amountRow">
             <label for="amount">Guitar removal</label
@@ -79,42 +153,13 @@
               >100%</output
             >
           </div>
-          <div class="control">
-            <label for="speed">Speed</label
-            ><input
-              type="range"
-              id="speed"
-              min="25"
-              max="125"
-              step="1"
-              value="100"
-              list="marks"
-            /><datalist id="marks">
-              <option value="50"></option>
-              <option value="75"></option>
-              <option value="100"></option></datalist
-            ><button id="rateText" title="Click for speed presets">100%</button>
-          </div>
-          <div class="pair">
-            <div class="pitch">
-              <label for="pitch">Key</label>
-              <div class="stepper">
-                <button id="down" aria-label="Down one semitone">−</button
-                ><button id="pitch" title="Reset to the recording’s original key">Original</button
-                ><button id="up" aria-label="Up one semitone">+</button>
-              </div>
-            </div>
-            <button id="metro" aria-pressed="false" title="Metronome (M)" aria-label="Metronome">
-              <span data-icon="metro"></span><span id="bpm">103 BPM</span><i></i>
-            </button>
-          </div>
-        </div>
+        </section>
         <div class="note">
           <span data-icon="ear"></span>
           <p id="hint"></p>
         </div>
-      </section>
-    </main>
+      </main>
+    </div>
     <div id="status" role="status" hidden></div>
     <footer>
       <div id="seekRow">
@@ -134,8 +179,7 @@
       <div class="volume">
         <button data-icon="volume" id="mute" aria-label="Mute"></button
         ><input id="volume" type="range" min="0" max="100" value="85" aria-label="Player volume" />
-        <button id="ab" aria-label="Set loop range" aria-pressed="false">A–B</button
-        ><button
+        <button
           id="loop"
           data-icon="repeat"
           aria-label="Repeat"
@@ -148,12 +192,6 @@
           aria-label="Shuffle queue"
           aria-pressed="false"
           title="Shuffle queue"
-        ></button
-        ><button
-          id="queueToggle"
-          data-icon="queue"
-          aria-pressed="false"
-          aria-label="Show queue"
         ></button>
       </div>
     </footer>
@@ -162,14 +200,18 @@
       <form method="dialog"><button aria-label="Close" data-icon="close"></button></form>
       <h2>Listening guide</h2>
       <p>
-        Choose a song from the queue. Use the section buttons below the cover to loop a passage. To make
-        your own loop, press <b>A–B</b> once at the start and again at the end. Press it a third time to
-        clear the range.
+        Open <b>Songs</b> to switch recordings. The menu beside the title switches track sets and
+        comparison clips. The earlier mixes remain available there.
       </p>
       <p>
-        <b>Backing</b> keeps the vocal and subtracts the estimated guitar. <b>Removed part</b> solos the
-        full guitar estimate so you can hear any missing words or drum hits. <b>Original</b> plays the
-        source mix. A lower removal setting brings some guitar back.
+        <b>M</b> mutes one track. <b>S</b> solos it, even when muted. Shift-click another S to hear both.
+        Double-click a level to return it to 0 dB. <b>Rhythm off</b> leaves the lead guitar in the
+        backing.
+      </p>
+      <p>
+        The clock follows the original recording at every speed. Click any waveform or section label to
+        jump. Drag across the waveform to loop a passage, or press
+        <b>A–B</b> once at each end. Press <b>Esc</b> to clear the loop.
       </p>
       <p id="technique"></p>
       <p>
@@ -178,8 +220,8 @@
         listening volume stay out of the file. Export quality depends on the source recordings.
       </p>
       <p class="keys">
-        <b>Space</b> Play or pause &nbsp; <b>← →</b> Seek<br /><b>B</b> Backing &nbsp; <b>G</b> Removed
-        part &nbsp; <b>O</b> Original<br /><b>L</b> Repeat &nbsp; <b>M</b> Metronome &nbsp;
+        <b>Space</b> Play or pause &nbsp; <b>← →</b> Seek<br /><b>B</b> No guitars &nbsp;
+        <b>G</b> Guitars &nbsp; <b>O</b> Full mix<br /><b>L</b> Repeat &nbsp; <b>M</b> Metronome &nbsp;
         <b>/</b> Search<br /><b>[ ]</b> Mark loop &nbsp; <b>Esc</b> Clear loop
       </p>
       <p id="credits">

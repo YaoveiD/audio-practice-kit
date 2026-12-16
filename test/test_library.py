@@ -49,6 +49,39 @@ class LibraryTest(unittest.TestCase):
         self.assertIn('"stem":"ZkxhQ', bundle)
         self.assertNotIn('ZkxhQ', page)
 
+    def test_track_sets_and_waveforms(self):
+        tracks = [dict(id='part1', label='Guitar', role='rhythm', file='full.wav'),
+                  dict(id='part2', label='Voice', role='voice', file='full.wav')]
+        self.item.update(sets=[dict(id='live', label='Live', tracks=tracks)],
+                         sections=[dict(label='Start', start=0), dict(label='Bridge', start=1)])
+        html = self.pack([self.item]).read_text()
+        song = json.JSONDecoder().raw_decode(html.split('const SONGS=')[1])[0]['demo']
+        self.assertEqual(song['sections'], self.item['sections'])
+        one, two = song['sets']['live']['tracks']
+        self.assertTrue(one['muted'])
+        self.assertFalse(two['muted'])
+        self.assertEqual(set(one['peaks']), {0})
+        self.assertTrue(1000 < len(one['peaks']) <= 1200)
+        self.assertNotIn('ZkxhQ', html)
+        data = (self.out / 'audio' / 'demo-set-live-part1.js').read_text()
+        self.assertTrue(data.startswith('window.acceptTrack("demo-set-live-part1",{"stem":"ZkxhQ'))
+        tracks[0]['muted'] = 'false'
+        with self.assertRaisesRegex(ValueError, 'boolean'):
+            self.pack([self.item])
+        tracks[0]['muted'] = False
+        tracks[1]['file'] = 'part.wav'
+        with self.assertRaisesRegex(ValueError, 'match the original recording'):
+            self.pack([self.item])
+        tracks[1]['id'] = 'part1'
+        with self.assertRaisesRegex(ValueError, 'unique id'):
+            self.pack([self.item])
+
+    def test_invalid_markers(self):
+        for times in ([1, 1], [0.5, 0.25], [-1], [2]):
+            self.item['sections'] = [dict(label='Cue', start=t) for t in times]
+            with self.assertRaisesRegex(ValueError, 'marker'):
+                self.pack([self.item])
+
     def test_reject_length_and_identifier_errors(self):
         self.item.update(guitars={'stem': dict(label='Estimate', file='part.wav')})
         with self.assertRaisesRegex(ValueError, 'equal length'):

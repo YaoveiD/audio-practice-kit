@@ -1,4 +1,4 @@
-"""Build a private, offline queue from local stereo mixes and optional guitar estimates."""
+"""Build an offline practice mixer from local stereo mixes, multitracks and guitar estimates."""
 import argparse
 import base64
 import json
@@ -57,7 +57,7 @@ def page(library, out):
     replacements = {
         'CSS': source('player.css'), 'WORKER': worker, 'VENDOR': mix_worklet(vendor),
         'ENGINE': (ROOT / 'src' / 'engine.js').read_text(encoding='utf-8'),
-        'APP': source('app.js'), 'SONGS': payload,
+        'APP': source('app.js') + '\n' + source('console.js'), 'SONGS': payload,
     }
     for key, value in replacements.items():
         text = replace_once(text, '/*' + key + '*/', value.replace('</script', r'<\/script'))
@@ -170,6 +170,57 @@ def bundle(root, spec, key, directory):
         return data
 
 
+def levels(path, length, buckets=1200):
+    """Measure real, equal-time RMS bins for each lane without decoding audio in the page."""
+    size = max(64, math.ceil(length / buckets))
+    chain = (f'asetnsamples=n={size}:p=1,astats=metadata=1:reset=1:measure_perchannel=none:'
+             'measure_overall=RMS_level,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-')
+    out = subprocess.check_output(['ffmpeg', '-nostdin', '-v', 'error', '-i', str(path),
+                                   '-af', chain, '-f', 'null', '-'], text=True)
+    db = [float(x.split('=')[-1]) for x in out.splitlines() if x.startswith('lavfi.astats.')]
+    if not db:
+        raise ValueError('Could not measure waveform for ' + path.name)
+    # Visual normalization only. Preserve quiet rests and gaps between sections.
+    ceiling = max(-38, sorted(db)[min(len(db) - 1, int(len(db) * .991))])
+    return [round(255 * min(1, 10 ** ((v - ceiling) / 32))) for v in db]
+
+
+def track_sets(root, spec, directory, length):
+    """Package independent, sample-aligned stems. Each file loads separately."""
+    result = {}
+    for group in spec.get('sets', []):
+        key = identifier(group['id'])
+        if key in result or not group.get('label') or not group.get('tracks'):
+            raise ValueError('Each track set needs a unique id, label and tracks')
+        bank = {'label': group['label'], 'hint': group.get('hint', ''), 'tracks': []}
+        for link in ('url', 'source'):
+            if link in group:
+                bank[link] = group[link]
+        if 'url' in bank and urlsplit(bank['url']).scheme != 'https':
+            raise ValueError('Track credits must use HTTPS')
+        names = set()
+        for item in group['tracks']:
+            name = identifier(item['id'])
+            if name in names or not item.get('label'):
+                raise ValueError('Each stem needs a label and a unique id within its set')
+            names.add(name)
+            role = identifier(item.get('role', 'other'))
+            muted = item.get('muted', role in ('rhythm', 'lead', 'guitar'))
+            if not isinstance(muted, bool):
+                raise ValueError('Use a boolean for muted')
+            slug = f'{spec["id"]}-set-{key}-{name}'
+            with TemporaryDirectory() as tmp:
+                path, samples = audio_file(root / item['file'], Path(tmp) / 'track.flac')
+                if samples != length:
+                    raise ValueError(f'{slug} must match the original recording in samples')
+                peaks = levels(path, samples)
+                write_bundle(slug, {'stem': path}, directory / (slug + '.js'))
+            bank['tracks'].append(dict(id=name, file=slug, label=item['label'], role=role,
+                                       muted=muted, detail=item.get('detail', ''), peaks=peaks))
+        result[key] = bank
+    return result
+
+
 def build(manifest, out):
     root = manifest.parent
     songs = json.loads(manifest.read_text(encoding='utf-8'))['songs']
@@ -198,6 +249,15 @@ def build(manifest, out):
         meta.setdefault('artist', '')
         meta.update(pitch=pitch, color=color, cover=cover(root, {**spec, 'color': color}), clips={})
         meta.update(bundle(root, spec, name + '-full', audio))
+        length = round(meta['duration'] * RATE)
+        meta['sets'] = track_sets(root, spec, audio, length)
+        meta['sections'] = []
+        for marker in spec.get('sections', []):
+            if not marker.get('label') or not 0 <= marker['start'] < meta['duration']:
+                raise ValueError('Each marker needs a label and a start within the track')
+            if meta['sections'] and marker['start'] <= meta['sections'][-1]['start']:
+                raise ValueError('Keep section markers in chronological order')
+            meta['sections'].append(dict(start=marker['start'], label=marker['label']))
         for clip in spec.get('clips', []):
             cid = identifier(clip['id'])
             if cid == 'full' or cid in meta['clips'] or not clip.get('title'):
