@@ -265,7 +265,7 @@ function displaySession() {
     )
   );
   for (const [id, clip] of Object.entries(s.clips))
-    list.add(new Option('Compare · ' + clip.title, 'clip:' + id));
+    list.add(new Option((clip.tab ? 'Learn · ' : 'Compare · ') + clip.title, 'clip:' + id));
   list.value = detailed() ? 'set:' + setId : isFull() ? 'base' : 'clip:' + part;
   list.hidden = list.options.length < 2;
   $('console').hidden = !detailed();
@@ -358,4 +358,6 @@ async function renderTracks(cfg) {
   }
   return output;
 }
-drawSong();
+const initialClip = new URLSearchParams(location.search).get('clip');
+if (initialClip && Object.hasOwn(song().clips, initialClip)) select(current, initialClip, false);
+else drawSong();

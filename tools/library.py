@@ -57,7 +57,7 @@ def page(library, out):
     replacements = {
         'CSS': source('player.css'), 'WORKER': worker, 'VENDOR': mix_worklet(vendor),
         'ENGINE': (ROOT / 'src' / 'engine.js').read_text(encoding='utf-8'),
-        'APP': source('app.js') + '\n' + source('console.js'), 'SONGS': payload,
+        'APP': '\n'.join(source(f) for f in ('app.js', 'tab.js', 'console.js')), 'SONGS': payload,
     }
     for key, value in replacements.items():
         text = replace_once(text, '/*' + key + '*/', value.replace('</script', r'<\/script'))
@@ -263,6 +263,17 @@ def build(manifest, out):
             if cid == 'full' or cid in meta['clips'] or not clip.get('title'):
                 raise ValueError('Provide a unique section id and title')
             data = bundle(root, clip, name + '-' + cid, audio)
+            if 'tab' in clip:
+                tab = clip['tab']
+                if not tab or not data.get('bars') or data['bars'] % len(tab) or any(
+                        len(bar) != 8 or not bar[0] for bar in tab):
+                    raise ValueError('Use repeating 4/4 bars with eight slots, starting with a note')
+                for bar in tab:
+                    for note in bar:
+                        if note is not None and not (len(note) == 2 and note[0] in range(1, 7)
+                                                     and note[1] in range(25)):
+                            raise ValueError('Tab notes need a string (1–6) and fret (0–24)')
+                data['tab'] = tab
             if not 0 <= data['start'] <= meta['duration'] - data['duration'] + 1 / RATE:
                 raise ValueError('Section must fit within the song')
             meta['clips'][cid] = data
