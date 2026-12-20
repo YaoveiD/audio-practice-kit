@@ -98,9 +98,30 @@
               ><button id="up" aria-label="Up one semitone">+</button>
             </div>
           </div>
-          <button id="metro" aria-pressed="false" title="Metronome (M)" aria-label="Metronome">
-            <span data-icon="metro"></span><span id="bpm"></span><i></i>
-          </button>
+          <div id="metroControl">
+            <button id="metro" aria-pressed="false" title="Metronome (M)" aria-label="Metronome">
+              <span data-icon="metro"></span><span id="bpm"></span><i></i>
+            </button>
+            <button id="metroSettings" data-icon="sliders" aria-expanded="false" aria-controls="clickSettings"
+              aria-label="Metronome settings" title="Metronome settings"></button>
+            <div id="clickSettings" hidden role="dialog" aria-label="Metronome settings">
+              <label class="clickVolume" for="clickVolume">
+                <span>Click volume</span>
+                <input id="clickVolume" type="range" min="0" max="100" value="52" aria-label="Metronome volume" />
+                <output id="clickValue">52%</output>
+              </label>
+              <div class="clickBeats" role="group" aria-label="Metronome beats">
+                <span>Beats</span>
+                <div class="segments" id="clickBeat">
+                  <button data-beat="0" aria-pressed="true">All</button>
+                  <button data-beat="1">1</button>
+                  <button data-beat="2">2</button>
+                  <button data-beat="3">3</button>
+                  <button data-beat="4">4</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <button id="ab" aria-label="Set loop range" aria-pressed="false">A–B</button>
         </section>
         <section id="console" aria-label="Mixer and practice">
@@ -129,7 +150,7 @@
           </div>
           <div id="timeline">
             <div class="trackGrid ruler">
-              <div class="laneTitle">TRACK <span>M &nbsp; S</span></div>
+              <div class="laneTitle">TRACK <span class="laneActions"><button id="backingMute" class="backingMute" aria-pressed="false" aria-label="Mute all backing tracks" title="Mute all backing tracks">M</button><span>S</span></span></div>
               <div id="ruler" class="rulerWave"></div>
               <span class="volumeTitle">LEVEL <span>/</span> dB</span>
             </div>
@@ -210,7 +231,7 @@
         <div><strong id="nowTitle"></strong><span id="nowArtist"></span></div>
       </div>
       <div class="volume">
-        <button data-icon="volume" id="mute" aria-label="Mute"></button
+        <button data-icon="volume" id="mute" aria-label="Mute player output" title="Mute player output"></button
         ><input id="volume" type="range" min="0" max="100" value="85" aria-label="Player volume" />
         <button
           id="loop"
@@ -239,7 +260,8 @@
       <p>
         <b>M</b> mutes one track. <b>S</b> solos it, even when muted. Shift-click another S to hear both.
         Double-click a level to return it to 0 dB. <b>Rhythm off</b> leaves the lead guitar in the
-        backing.
+        backing. Use the <b>M</b> in the TRACK header with the metronome volume to practice with the click alone.
+        Open the metronome settings to choose <b>All</b> or one beat per bar.
       </p>
       <p>
         The clock follows the original recording at every speed. Click any waveform or section label to

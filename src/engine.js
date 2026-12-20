@@ -25,10 +25,12 @@ function installClick() {
       super();
       this.grid = options.processorOptions.grid;
       this.level = 0;
+      this.beat = 0;
       this.port.onmessage = ({ data }) => {
         if ('level' in data) {
           this.level = data.level;
           this.on = data.on;
+          this.beat = data.beat || 0;
         } else {
           this.next = data;
         }
@@ -64,6 +66,7 @@ function installClick() {
           age = (pos - g[beat]) / s.rate;
           index = beat;
         }
+        if (this.beat && index % 4 !== this.beat - 1) continue;
         if (age < 0 || age > .052) continue;
         const high = index % 4 === 0;
         const phase = 2 * Math.PI * (high ? 1650 : 1120) * age;
@@ -95,7 +98,8 @@ class PracticeEngine {
     if (!ctx.audioWorklet) throw Error('Open the file in a recent version of Chrome, or use HTTPS or localhost.');
     this.master = ctx.createGain();
     this.music = ctx.createGain();
-    this.music.connect(this.master);
+    this.musicMaster = ctx.createGain();
+    this.music.connect(this.musicMaster).connect(this.master);
     const limit = ctx.createDynamicsCompressor();
     Object.assign(limit.threshold, {value: -2});
     limit.knee.value = 2;
@@ -142,11 +146,12 @@ class PracticeEngine {
     }
   }
   volume(id, level) {
-    const target = id === 'master' ? this.master : this.nodes[id]?.gain;
+    const target = id === 'master' ? this.master :
+      id === 'backing' ? this.musicMaster : this.nodes[id]?.gain;
     if (target) target.gain.setTargetAtTime(level, this.ctx.currentTime, .008);
   }
-  metronome(on, level) {
-    this.click?.port.postMessage({level, on});
+  metronome(on, level, beat = 0) {
+    this.click?.port.postMessage({level, on, beat});
   }
   get position() {
     if (!this.playing) return this.offset;
@@ -206,7 +211,7 @@ class PracticeEngine {
     clearTimeout(this.idle);
     if (this.ctx && this.ctx.state !== 'closed') await this.ctx.close();
     this.nodes = {};
-    this.ctx = this.click = this.master = null;
+    this.ctx = this.click = this.master = this.musicMaster = null;
     this.loaded = false;
   }
 }

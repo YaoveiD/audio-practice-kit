@@ -7,6 +7,7 @@ const icons = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
   metro: '<path d="M3 21 9 3h6l6 18ZM11 17 20 5M8 17h8"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
   ear: '<path d="M4 11a8 8 0 1 1 13.6 5.7C15.7 18 15 22 11 22c-2 0-3.5-1-4-3M8 11a4 4 0 1 1 7.2 2.4l-2.5 2.8M8 11c.2 1.3 2.2 1.5 2 3"/>',
   volume:
     '<path d="m4 9 4 0 5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4.7 4.7 0 0 1 0 6M19 6a8.7 8.7 0 0 1 0 12"/>',
@@ -44,6 +45,9 @@ const bank = () => song().sets?.[setId];
 const detailed = () => isFull() && !!bank();
 let rate = 1,
   clickOn = false,
+  clickVolume = 0.52,
+  clickBeat = 0,
+  backingMuted = false,
   repeat = false,
   shuffle = false,
   shuffled = [],
@@ -137,6 +141,15 @@ function updateControls() {
   for (const el of document.querySelectorAll('#presets button'))
     press(el, Number(el.value) === Math.round(rate * 100));
   press($('metro'), clickOn);
+  for (const el of document.querySelectorAll('#clickBeat button'))
+    press(el, Number(el.dataset.beat) === clickBeat);
+  $('clickVolume').value = Math.round(clickVolume * 100);
+  $('clickValue').textContent = $('clickVolume').value + '%';
+  paint($('clickVolume'));
+  press($('backingMute'), backingMuted);
+  $('backingMute').textContent = 'M';
+  $('backingMute').setAttribute('aria-label', backingMuted ? 'Unmute all backing tracks' : 'Mute all backing tracks');
+  $('backingMute').title = backingMuted ? 'Unmute all backing tracks' : 'Mute all backing tracks';
   press($('loop'), repeat);
   press($('shuffle'), shuffle);
   for (const button of $('method').children) press(button, button.dataset.method === method);
@@ -373,7 +386,14 @@ function applyTime() {
 function applyVolume() {
   engine?.volume('master', volume);
   $('mute').innerHTML = svg(volume ? 'volume' : 'muted');
-  $('mute').setAttribute('aria-label', volume ? 'Mute' : 'Unmute');
+  $('mute').setAttribute('aria-label', volume ? 'Mute player output' : 'Unmute player output');
+  $('mute').title = volume ? 'Mute player output' : 'Unmute player output';
+}
+function applyBacking() {
+  engine?.volume('backing', backingMuted ? 0 : 1);
+}
+function applyClick() {
+  engine?.metronome(clickOn, clickVolume, clickBeat);
 }
 function dispose(e, done) {
   if (!e) return;
@@ -404,7 +424,8 @@ function ensureReady() {
       applyTime();
       applyMix();
       applyVolume();
-      e.metronome(clickOn, 0.52);
+      applyBacking();
+      applyClick();
       return e;
     } catch (error) {
       if (engine === e) {
@@ -657,7 +678,36 @@ $('down').onclick = () => transpose(pitch() - 1);
 $('pitch').onclick = () => transpose(0);
 $('metro').onclick = () => {
   clickOn = !clickOn;
-  engine?.metronome(clickOn, 0.52);
+  applyClick();
+  updateControls();
+};
+function showClickSettings(open) {
+  $('clickSettings').hidden = !open;
+  $('metroSettings').setAttribute('aria-expanded', String(open));
+}
+$('metroSettings').onclick = (e) => {
+  e.stopPropagation();
+  showClickSettings($('clickSettings').hidden);
+};
+$('clickSettings').onclick = (e) => e.stopPropagation();
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#metroControl')) showClickSettings(false);
+});
+$('clickVolume').oninput = (e) => {
+  clickVolume = Number(e.target.value) / 100;
+  applyClick();
+  updateControls();
+};
+for (const button of document.querySelectorAll('#clickBeat button')) {
+  button.onclick = () => {
+    clickBeat = Number(button.dataset.beat);
+    applyClick();
+    updateControls();
+  };
+}
+$('backingMute').onclick = () => {
+  backingMuted = !backingMuted;
+  applyBacking();
   updateControls();
 };
 $('loop').onclick = () => {

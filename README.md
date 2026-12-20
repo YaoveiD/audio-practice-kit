@@ -83,6 +83,8 @@ Click the waveform to seek or choose a section to jump to it. Select **Loop** to
 
 **Count-in** adds one or two bars before playback. It works even when the metronome is off. Both use the metronome volume slider.
 
+The library player has a **Click volume** slider and **Beats** choices for all four beats or one selected beat per bar. **Mute backing** silences the music bus while leaving the metronome audible, so it can be used as a click-only practice mode. The player output volume remains available in the footer.
+
 | Action | Shortcut |
 | --- | --- |
 | Play or pause | Space |

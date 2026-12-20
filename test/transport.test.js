@@ -80,3 +80,19 @@ test('a pickup on beat four also aligns the count-in accent', () => {
   assert.equal(player.state.count,4);
   assert.equal(player.position,grid[3]);
 });
+
+test('metronome can be limited to one beat of each bar', () => {
+  const {player,calls} = stubPlayer();
+  player.metronome(true, .52, 3);
+  assert.deepEqual(calls.pop(), {level:.52, on:true, beat:3});
+});
+
+test('backing mute is separate from the click output', () => {
+  const {player} = stubPlayer();
+  const calls = [];
+  player.musicMaster = {gain:{setTargetAtTime(value){calls.push(['backing',value]);}}};
+  player.master = {gain:{setTargetAtTime(value){calls.push(['master',value]);}}};
+  player.volume('backing',0);
+  player.volume('master',.7);
+  assert.deepEqual(calls, [['backing',0],['master',.7]]);
+});
