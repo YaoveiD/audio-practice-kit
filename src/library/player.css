@@ -2264,3 +2264,140 @@ footer {
     letter-spacing: 0.5px;
   }
 }
+
+#record {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#record::before, #startTake::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+}
+#record.live {
+  position: relative;
+  background: #ff304d17;
+  color: #ff9eac;
+  border-color: #ff304d60;
+}
+#record.live::before {
+  border-radius: 2px;
+}
+#record.live::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: linear-gradient(to right, currentColor var(--level), #ffffff20 var(--level));
+}
+header:has(#record.live) {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+#recorder {
+  width: min(440px, 94vw);
+  padding: 24px;
+  background: #191a1d;
+  border-radius: 16px;
+}
+#recorder h2 {
+  font-size: 19px;
+  letter-spacing: -.4px;
+}
+#recorder p {
+  margin-top: 10px;
+}
+.recordFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 115px;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--grey);
+  font-size: 12px;
+}
+.recordFields select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  appearance: auto;
+  background: #242529;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  padding: 8px 6px;
+  color: white;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+#startTake {
+  width: 100%;
+  margin-top: 16px;
+  background: white;
+  color: #171719;
+  font-weight: 600;
+}
+#startTake:hover:not(:disabled) {
+  background: #ddd;
+}
+#takeReview {
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+}
+#takeAudio {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 14px;
+}
+.takeFiles, #takeDownloads {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.takeFiles {
+  margin-top: 16px;
+  font-size: 13px;
+}
+#discardTake {
+  height: auto;
+  width: auto;
+  color: #ccc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 740px) {
+  header { gap: 12px; }
+  .tools { gap: 6px; }
+  #record:not(.live) {
+    width: 32px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  #record.live {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 510px) {
+  #save {
+    width: 32px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  #recorder { padding: 20px; }
+}
+@media (max-width: 420px) {
+  .brand { font-size: 0; gap: 0; }
+  .recordFields { grid-template-columns: minmax(0, 1fr) 98px; gap: 6px; }
+}

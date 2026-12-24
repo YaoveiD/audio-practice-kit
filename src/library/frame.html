@@ -35,8 +35,11 @@
           data-icon="info"
           aria-label="Listening guide"
           title="Listening guide and shortcuts"
-        ></button
-        ><button id="save" aria-label="Export WAV" title="Export WAV" data-icon="download">
+        ></button>
+        <button id="record" aria-label="Record a take" title="Record a take" aria-haspopup="dialog">
+          <span id="recordLabel">Record</span>
+        </button>
+        <button id="save" aria-label="Export WAV" title="Export WAV" data-icon="download">
           Export WAV
         </button>
       </div>
@@ -250,6 +253,40 @@
       </div>
     </footer>
     <div id="presets" hidden></div>
+    <dialog id="recorder" aria-labelledby="recordTitle">
+      <form method="dialog"><button aria-label="Close recorder" data-icon="close"></button></form>
+      <h2 id="recordTitle">Record a take</h2>
+      <p id="recordIntro">Record your guitar and the live backing separately. Monitor through your amp.
+        The click stays out of the files.</p>
+      <div class="recordFields">
+        <label>Guitar input
+          <select id="recordInput"><option value="">Select an input</option></select>
+        </label>
+        <label>Stop after
+          <select id="recordLimit">
+            <option value="0">Manual</option>
+            <option value="15">15 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="180">3 minutes</option>
+          </select>
+        </label>
+      </div>
+      <p class="small" id="recordNote" role="status"></p>
+      <button id="startTake">Start recording</button>
+      <section id="takeReview" hidden aria-label="Recorded takes">
+        <div class="recordFields">
+          <label>Take<select id="takeList"></select></label>
+          <label>Listen to<select id="takeTrack">
+            <option>Mix</option><option>Guitar</option><option>Backing</option>
+          </select></label>
+        </div>
+        <audio controls id="takeAudio" preload="metadata" aria-label="Play recording"></audio>
+        <p id="takeDetails" class="small"></p>
+        <div class="takeFiles"><b>Save WAV</b><span id="takeDownloads"></span></div>
+        <p class="small">Takes stay here until you close or reload the page.
+          <button id="discardTake">Discard take</button></p>
+      </section>
+    </dialog>
     <dialog id="info">
       <form method="dialog"><button aria-label="Close" data-icon="close"></button></form>
       <h2>Listening guide</h2>

@@ -147,6 +147,21 @@ The last argument to `export.sh` sets the pitch shift in semitones. Use `0` for 
 
 Git ignores `local/`, `build/`, and `dist/`. Both session files and bundled session pages contain the recordings. To host the empty player, publish only `index.html`, `src/`, and `vendor/`.
 
+## Record guitar with the library player
+
+Connect your guitar interface over USB and monitor directly through the amp. Open the generated `Soundcheck.html` in Chrome. Select the song, playhead or A–B range, speed, key and backing mix before you start.
+
+1. Open **Record**. This pauses playback. If prompted, choose **Allow input access** to reveal device names. This brief permission check saves no audio.
+2. Choose the physical guitar input, such as **Spark MINI USB**. Select a timer or **Manual**, then press **Start recording**. The player starts from the playhead. The bar under **Stop** shows input activity.
+3. Press **Stop** or pause to finish early. Recording also ends when the song ends, the timer expires, the input disconnects, or you switch sources. A–B repeats are recorded continuously. Each take is limited to ten minutes.
+4. Audition **Mix**, **Guitar** or **Backing**. Use the **Save WAV** links to download the files you want. Multiple takes can be compared in the same tab. Closing or refreshing the page clears them. **Discard take** releases a take without deleting downloaded files.
+
+Both tracks use the same audio clock and export as 24-bit PCM WAV at 44.1 kHz. Guitar uses the first input channel, with browser echo cancellation, automatic gain and noise suppression requested off. The browser never routes the live guitar back to your speakers.
+
+The stereo backing follows the live mix, including backing mute, speed and pitch. The metronome, output limiter and listening volume stay out of the recording. If a peak exceeds full scale, Soundcheck lowers the whole backing by a single gain and shows the reduction in the take details. The stereo listening mix centers the guitar and lowers the backing by 4 dB relative to it.
+
+Use a short test take to check levels and hardware delay before a session. USB and browser latency are not automatically compensated. If the input is missing, check microphone permissions, reconnect the device and reopen **Record**. Takes use about 40 MB per minute across the three files. Everything stays local.
+
 ## Run the tests
 
 The JavaScript tests cover timing, count-ins, loops, stereo mixing and WAV rendering. The Python integration tests generate their own audio and exercise mixing, bundling, and MP3 export.

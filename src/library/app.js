@@ -397,9 +397,10 @@ function applyClick() {
 }
 function dispose(e, done) {
   if (!e) return;
+  const recorded = e.recording?.stop();
   e.pause();
   // Leave a pending decoder alive until it releases its audio thread.
-  Promise.resolve(done)
+  Promise.all([done, recorded])
     .catch(() => {})
     .then(() => {
       e.pcm = null;
@@ -461,6 +462,7 @@ async function play() {
 }
 function pause() {
   wantsPlay = false;
+  engine?.recording?.stop();
   if (loading && $('status').textContent.startsWith('Loading tracks')) notice('');
   if (engine?.playing) {
     engine.pause();
@@ -636,7 +638,10 @@ function tick() {
   if (engine?.playing) {
     const t = engine.position;
     updateClock(t);
-    if (!repeat && t >= duration() - 0.001) advance(1, true);
+    if (!repeat && t >= duration() - 0.001) {
+      if (engine.recording) pause();
+      else advance(1, true);
+    }
   }
 }
 document.addEventListener('visibilitychange', () => {
@@ -776,6 +781,7 @@ document.addEventListener('keydown', (e) => {
     e.ctrlKey ||
     e.metaKey ||
     $('info').open ||
+    $('recorder').open ||
     e.target.matches('input[type=search],select')
   )
     return;
@@ -820,44 +826,6 @@ document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !e.repeat) fn();
   }
 });
-// Serialize interleaved, signed 24-bit PCM in chunks, including for 25% songs.
-function wavBlob(channels) {
-  const frames = channels[0].length,
-    header = new ArrayBuffer(44),
-    h = new DataView(header);
-  function ascii(offset, value) {
-    for (let j = 0; j < value.length; j++) h.setUint8(offset + j, value.charCodeAt(j));
-  }
-  ascii(0, 'RIFF');
-  h.setUint32(4, 36 + frames * 6, true);
-  ascii(8, 'WAVE');
-  ascii(12, 'fmt ');
-  h.setUint32(16, 16, true);
-  h.setUint16(20, 1, true);
-  h.setUint16(22, 2, true);
-  h.setUint32(24, 44100, true);
-  h.setUint32(28, 44100 * 6, true);
-  h.setUint16(32, 6, true);
-  h.setUint16(34, 24, true);
-  ascii(36, 'data');
-  h.setUint32(40, frames * 6, true);
-  const blocks = [header],
-    step = 262144;
-  for (let offset = 0; offset < frames; offset += step) {
-    const stop = Math.min(frames, offset + step),
-      block = new Uint8Array((stop - offset) * 6);
-    let p = 0;
-    for (let i = offset; i < stop; i++)
-      for (let c = 0; c < 2; c++) {
-        const v = Math.round(Math.min(1, Math.max(-1, channels[c][i])) * 8388607);
-        block[p++] = v;
-        block[p++] = v >> 8;
-        block[p++] = v >> 16;
-      }
-    blocks.push(block);
-  }
-  return new Blob(blocks, { type: 'audio/wav' });
-}
 function renderAudio(channels, tempo, shift, wrap) {
   return new Promise((resolve, reject) => {
     const source = new Blob([$('processor').textContent], { type: 'text/javascript' });

@@ -57,7 +57,9 @@ def page(library, out):
     replacements = {
         'CSS': source('player.css'), 'WORKER': worker, 'VENDOR': mix_worklet(vendor),
         'ENGINE': (ROOT / 'src' / 'engine.js').read_text(encoding='utf-8'),
-        'APP': '\n'.join(source(f) for f in ('app.js', 'score.js', 'tab.js', 'console.js')), 'SONGS': payload,
+        'APP': '\n'.join(source(f) for f in ('recorder.js', 'app.js', 'score.js', 'tab.js',
+                                             'console.js', 'recording.js')),
+        'SONGS': payload,
     }
     for key, value in replacements.items():
         text = replace_once(text, '/*' + key + '*/', value.replace('</script', r'<\/script'))
