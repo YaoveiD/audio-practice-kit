@@ -1,6 +1,8 @@
 # Keep all local session assets out of Git.
 /build/
 /dist/
+/src-tauri/target/
+/src-tauri/gen/
 /local/
 node_modules/
 __pycache__/
