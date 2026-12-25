@@ -1,8 +1,10 @@
 {
   "name": "soundcheck",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "scripts": {
+    "test": "node --test test/*.test.mjs",
     "dev": "vite desktop --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build desktop --target safari16 --outDir ../dist/app --emptyOutDir",
     "tauri": "tauri",

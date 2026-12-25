@@ -1,4 +1,3 @@
-// Standalone engraving and MusicXML helpers from src/library/{tab,score}.js.
 export const openPitches = [64, 59, 55, 50, 45, 40];
 export const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 export function tabNotes(slot) {
